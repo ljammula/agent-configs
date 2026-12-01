@@ -1,0 +1,88 @@
+{
+  "id": "karpathy-guidelines",
+  "title": "Think small and verify",
+  "skill": "claude/skills/karpathy-guidelines/SKILL.md",
+  "problem": "Coding assistants tend to assume silently, write more code than needed, edit things nobody asked about, and start without a way to tell when they are finished.",
+  "practice": [
+    "State assumptions, and if several readings exist, present them instead of picking one silently.",
+    "Write the minimum code that solves the problem; add nothing speculative.",
+    "Touch only what you must, and match the existing style.",
+    "Mention unrelated dead code you notice without deleting it.",
+    "Remove only the orphans your own change created.",
+    "Turn each task into a verifiable goal, such as a test that reproduces the bug, and loop until it passes."
+  ],
+  "evidence": "The guidelines are working when diffs contain fewer unnecessary changes, there are fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.",
+  "checks": [
+    {
+      "question": "You are asked to fix a bug and notice an unused helper function in a neighbouring file. What do you do?",
+      "options": [
+        {
+          "text": "Delete it, since you are already in the area.",
+          "correct": false,
+          "why": "Pre-existing dead code is not yours to remove unless asked; every changed line should trace to the request."
+        },
+        {
+          "text": "Mention it and leave it alone.",
+          "correct": true,
+          "why": "Unrelated dead code gets a note, not a deletion."
+        },
+        {
+          "text": "Refactor the whole file to be consistent.",
+          "correct": false,
+          "why": "Improving adjacent code is exactly the scope creep the guideline warns against."
+        },
+        {
+          "text": "Rename the helper so it is clearer.",
+          "correct": false,
+          "why": "That is another unrequested change."
+        }
+      ]
+    },
+    {
+      "question": "A request could mean two different things. What is the right move?",
+      "options": [
+        {
+          "text": "Pick the more likely reading and proceed silently.",
+          "correct": false,
+          "why": "Silent choice hides the tradeoff; present the interpretations."
+        },
+        {
+          "text": "Build both and let the person choose.",
+          "correct": false,
+          "why": "That adds code beyond what was asked."
+        },
+        {
+          "text": "Name the interpretations and ask before implementing.",
+          "correct": true,
+          "why": "Surfacing the ambiguity first prevents rewrites after a wrong guess."
+        }
+      ]
+    },
+    {
+      "question": "The task is 'fix the bug'. How do you turn it into a goal you can loop on?",
+      "options": [
+        {
+          "text": "Make the change and check that it looks right.",
+          "correct": false,
+          "why": "'Looks right' is a weak criterion that needs constant clarification."
+        },
+        {
+          "text": "Write a test that reproduces the bug, then make it pass.",
+          "correct": true,
+          "why": "A reproducing test is a verifiable success criterion you can loop against independently."
+        },
+        {
+          "text": "Ask the person to confirm when they see it.",
+          "correct": false,
+          "why": "That hands verification back instead of defining it."
+        },
+        {
+          "text": "Rewrite the function to be simpler.",
+          "correct": false,
+          "why": "A rewrite does not define success and risks unrelated changes."
+        }
+      ]
+    }
+  ],
+  "reviewed": null
+}

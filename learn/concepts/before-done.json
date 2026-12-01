@@ -1,0 +1,83 @@
+{
+  "id": "before-done",
+  "title": "Prove it before you say done",
+  "skill": "claude/skills/before-done/SKILL.md",
+  "problem": "An agent says a task is done, the person checks and finds a lint failure, a duplicate button, a missing spec item, or a pull request that was never created.",
+  "practice": [
+    "Run the deterministic checks first: lint, format, and the test suite.",
+    "Compare the change against the written spec instead of recalling it from memory.",
+    "After adding a UI action, scan the same screen for another element that does the same job.",
+    "Ask whether the change could have broken a nearby flow, and run those tests.",
+    "After a git or hosting action, verify the result: show the PR link, the CI conclusion and any open review threads.",
+    "If any check fails, do not say done; fix it or state why it is acceptable."
+  ],
+  "evidence": "The skill exists for a repeating pattern: the agent says done, the person checks by hand, and comes back with what was missed. Lint failures were the most common follow-up, and unformatted new test files needed extra fix commits.",
+  "checks": [
+    {
+      "question": "You finished a small change and lint is the only check you skipped because the change was tiny. What is the issue?",
+      "options": [
+        {
+          "text": "None; small changes cannot fail lint.",
+          "correct": false,
+          "why": "Lint failures were the most common follow-up even for small changes."
+        },
+        {
+          "text": "Skipping it is fine as long as tests pass.",
+          "correct": false,
+          "why": "Tests and lint check different things; passing one says nothing about the other."
+        },
+        {
+          "text": "Lint failures are the most common follow-up, so size is not a reason to skip it.",
+          "correct": true,
+          "why": "The rule is explicit: do not skip it because it is a small change."
+        }
+      ]
+    },
+    {
+      "question": "You pushed a branch and want to report that CI passes. What should the report be based on?",
+      "options": [
+        {
+          "text": "What CI should show, given the tests passed locally.",
+          "correct": false,
+          "why": "Describing what CI should show is a guess; report what it actually printed."
+        },
+        {
+          "text": "The conclusion of the latest run, watched to completion, per job.",
+          "correct": true,
+          "why": "A listing can show 'no checks' while a run is in flight, so wait for the run's real conclusion."
+        },
+        {
+          "text": "The PR page loading without errors.",
+          "correct": false,
+          "why": "A loading page says nothing about check results."
+        },
+        {
+          "text": "The absence of failure emails.",
+          "correct": false,
+          "why": "Silence is not evidence; a run may still be in flight."
+        }
+      ]
+    },
+    {
+      "question": "You added a new 'copy invite link' button to a screen. What extra check applies?",
+      "options": [
+        {
+          "text": "Confirm the button label is translated.",
+          "correct": false,
+          "why": "Translation matters, but it is a different check from the one asked about duplicates."
+        },
+        {
+          "text": "Check the button colour matches the theme.",
+          "correct": false,
+          "why": "Cosmetic matching does not catch a feature that is already on the screen."
+        },
+        {
+          "text": "Scan the screen for another element that already does the same thing.",
+          "correct": true,
+          "why": "Duplicate invite paths and copy-link buttons on one page were repeatedly caught by the user after the fact."
+        }
+      ]
+    }
+  ],
+  "reviewed": null
+}
