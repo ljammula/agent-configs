@@ -398,3 +398,20 @@ each answers a different question:
 If a claim in a dated snapshot and the living status doc ever disagree,
 the living status doc wins -- it's the one that gets corrected when a
 belief turns out to be wrong.
+
+## Learning hub export
+
+| Path | Holds |
+|---|---|
+| `learn/concepts/*.json` | One "building with agents" concept per skill: explanation plus three quiz checks |
+| `learn/stamp.py` | Owner tool: records a review (login, date, content hash) in a concept file |
+| `learn/export.py` | Writes `bundle.json` and `manifest.json` for the public learning hub |
+
+Only concepts the owner stamped export, and only while the stamp's hash still
+matches the content; edited or unstamped concepts are skipped. The export
+also fails if any exported text matches a deny-list word.
+
+```bash
+python3 learn/export.py --list
+python3 learn/export.py --out DIR --deny FILE --commit SHA
+```

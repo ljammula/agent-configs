@@ -1,0 +1,88 @@
+{
+  "id": "live-validation",
+  "title": "Run the real thing",
+  "skill": "claude/skills/live-validation/SKILL.md",
+  "problem": "Unit tests, review and a green verify command prove the logic is right in isolation, not that the system works, so serious bugs only appear on a real run.",
+  "practice": [
+    "Pick a real target: the real binary, network, and a disposable real repo or dataset, not fixtures.",
+    "Probe that each dependency is reachable and ask it what it offers before assuming.",
+    "Script the walk as one command that reports pass or fail per step.",
+    "Start from what a user would type, and copy-paste every command the docs tell them to run.",
+    "Judge the outcome by the artifact the user wants, not by the exit code.",
+    "Assert against an independently known value, never a value the same change just computed."
+  ],
+  "evidence": "Every serious bug in one pipeline, such as a sandbox mount that broke commits and a gate that silently skipped itself, passed unit tests, review and the verify step, and only surfaced on a real run.",
+  "checks": [
+    {
+      "question": "A verify step exits 0 after your change to a deployment flow. What is the right next question?",
+      "options": [
+        {
+          "text": "Is the artifact the user wants present and correct?",
+          "correct": true,
+          "why": "Exit 0 from a step that re-ran pre-existing tests is not success; check the PR, file, row or page itself."
+        },
+        {
+          "text": "Can we ship now, since exit 0 means success?",
+          "correct": false,
+          "why": "An exit code only says the process ended cleanly, not that the outcome is right."
+        },
+        {
+          "text": "Is the log short enough to skim?",
+          "correct": false,
+          "why": "Log length is not evidence of correctness."
+        },
+        {
+          "text": "Did the unit test count go down?",
+          "correct": false,
+          "why": "Test counts do not show whether the real flow produced the right artifact."
+        }
+      ]
+    },
+    {
+      "question": "You wrote a new check and tested it against fixtures you shaped yourself. What is the weakness?",
+      "options": [
+        {
+          "text": "Fixtures run too slowly.",
+          "correct": false,
+          "why": "Speed is not the issue; realism is."
+        },
+        {
+          "text": "Synthetic fixtures are shaped to pass, so run it on a real, messy input too.",
+          "correct": true,
+          "why": "A new heuristic or check should meet at least one real input before you trust it."
+        },
+        {
+          "text": "You need more fixtures of the same kind.",
+          "correct": false,
+          "why": "More of the same shaped input repeats the blind spot."
+        },
+        {
+          "text": "Checks should only be tested in production.",
+          "correct": false,
+          "why": "The guidance asks for a disposable real target, not production."
+        }
+      ]
+    },
+    {
+      "question": "A test asserts that a function returns the value that the same change's code computed a line earlier. What does this prove?",
+      "options": [
+        {
+          "text": "That the function is deterministic.",
+          "correct": false,
+          "why": "It may be, but the assertion compares code with itself."
+        },
+        {
+          "text": "That the change is correct.",
+          "correct": false,
+          "why": "If the computation is wrong, the assertion is wrong in the same way."
+        },
+        {
+          "text": "Nothing about correctness; use a known expected value such as a published vector.",
+          "correct": true,
+          "why": "An assertion on a value the same change computed proves nothing; use an independent oracle."
+        }
+      ]
+    }
+  ],
+  "reviewed": null
+}

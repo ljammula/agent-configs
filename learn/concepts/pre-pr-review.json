@@ -1,0 +1,93 @@
+{
+  "id": "pre-pr-review",
+  "title": "Review before the first push",
+  "skill": "claude/skills/pre-pr-review/SKILL.md",
+  "problem": "Bugs found in post-PR review rounds are gaps in the author's own process, and later rounds often just fix the previous round's fixes.",
+  "practice": [
+    "Size the first review by risk: the strongest reviewer for trust-boundary code, a cheaper one for routine changes.",
+    "Read the touched files as they now stand, not just the diff.",
+    "Re-derive each documented invariant for this edit instead of trusting that it looks like the existing pattern.",
+    "For anything an untrusted party can influence, ask what it controls, and whether the path fails closed.",
+    "Judge the test run by exit status on a full saved output, never a truncated grep.",
+    "Cap review rounds at two and state the cap to the reviewer up front."
+  ],
+  "evidence": "One change drew four post-PR rounds, two of which fixed bugs that the previous round's own fix introduced. Another had five rounds of serious findings in untouched adjacent code, because every local review after the first was delta-only.",
+  "checks": [
+    {
+      "question": "Your tests print many lines containing 'FAIL', so you check the run with a grep piped to head. Why is that risky?",
+      "options": [
+        {
+          "text": "The real failing package line can fall beyond the cut, hidden behind failure-looking noise.",
+          "correct": true,
+          "why": "A truncated grep let a real failure slip past, and the main branch stayed red until a hotfix."
+        },
+        {
+          "text": "Grep is slower than reading the full output.",
+          "correct": false,
+          "why": "Speed is not the problem; the truncation is."
+        },
+        {
+          "text": "Head changes the exit status to zero.",
+          "correct": false,
+          "why": "The issue is judging from a truncated view instead of the run's exit status."
+        },
+        {
+          "text": "Test output cannot contain the word FAIL.",
+          "correct": false,
+          "why": "It often does, which is exactly why a truncated grep misleads."
+        }
+      ]
+    },
+    {
+      "question": "A reviewer finds a bug in code your diff did not touch, but which your change now calls. What does that say about your process?",
+      "options": [
+        {
+          "text": "The reviewer is out of scope.",
+          "correct": false,
+          "why": "Adjacent code that the change calls into is in scope for the subsystem pass."
+        },
+        {
+          "text": "The diff-only review was the gap; read touched files as they now stand.",
+          "correct": true,
+          "why": "A delta-only review cannot find bugs in adjacent code nobody touched this time."
+        },
+        {
+          "text": "The author should push anyway and fix it later.",
+          "correct": false,
+          "why": "The goal is a correct first push; the rule says push only when the passes are clean."
+        },
+        {
+          "text": "Only a second reviewer can find these.",
+          "correct": false,
+          "why": "A single pass that reads every called and calling function can find them."
+        }
+      ]
+    },
+    {
+      "question": "Round 2 of review found two correctness bugs. What happens next?",
+      "options": [
+        {
+          "text": "Run a third round to be safe.",
+          "correct": false,
+          "why": "Two rounds is the maximum; later findings become follow-up items."
+        },
+        {
+          "text": "Fix them, re-check the fixes, and merge; remaining items become follow-ups.",
+          "correct": true,
+          "why": "Two rounds maximum, then merge; anything later is a follow-up."
+        },
+        {
+          "text": "Close the PR and start over.",
+          "correct": false,
+          "why": "Nothing in the process requires that."
+        },
+        {
+          "text": "Ignore the findings because the cap was reached.",
+          "correct": false,
+          "why": "Correctness bugs with a concrete failure scenario still get fixed; the cap only stops additional rounds."
+        }
+      ]
+    }
+  ],
+  "reviewed": null
+}

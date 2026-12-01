@@ -1,0 +1,88 @@
+{
+  "id": "agent-brief",
+  "title": "Brief a subagent like a peer",
+  "skill": "claude/skills/agent-brief/SKILL.md",
+  "problem": "A subagent knows only what the brief tells it, so a vague brief produces work that misses the design, and a trusted 'tests pass' report can hide work that never happened.",
+  "practice": [
+    "State the goal and an observable done criterion (a command that exits 0, a file that contains X).",
+    "Describe the decided design: files to touch, interfaces, and what is out of scope.",
+    "Give exact build and test commands, and end with the literal verify command.",
+    "Name any single-instance resource the agent will hit and say whether it may use it now.",
+    "Ask for a terse report: commit SHA, files changed, test result lines, deviations.",
+    "Treat the report as a claim and check the diff before accepting the work."
+  ],
+  "evidence": "On 2026-09-11 five agents each stalled 15 to 25 minutes waiting on background test monitors. In a later ten-PR run, about half of agent spend went to fix rounds caused by briefs that described the design imprecisely.",
+  "checks": [
+    {
+      "question": "A delegated agent reports that all tests pass and the task is finished. What do you check first?",
+      "options": [
+        {
+          "text": "That the files the brief named actually changed and contain the new code.",
+          "correct": true,
+          "why": "A stalled agent can leave only scaffolding while the pre-existing tests still pass, so 'tests pass' alone proves nothing about the new work."
+        },
+        {
+          "text": "That the agent's report is well written and detailed.",
+          "correct": false,
+          "why": "A fluent report is still the agent's claim; it says nothing about whether the work exists."
+        },
+        {
+          "text": "That the test count went up compared with the last run.",
+          "correct": false,
+          "why": "A higher count can come from unrelated tests; you must confirm the named code and scope instead."
+        },
+        {
+          "text": "Nothing yet; ask the agent to run the tests a second time.",
+          "correct": false,
+          "why": "A rerun by the same agent repeats the same claim and does not inspect the diff."
+        }
+      ]
+    },
+    {
+      "question": "Your fix rounds keep coming back because the agent builds the wrong thing. Where is the most likely cause?",
+      "options": [
+        {
+          "text": "The agent's model tier is too low for any task.",
+          "correct": false,
+          "why": "Tier matters, but the guidance traces most fix rounds to the brief, not the tier."
+        },
+        {
+          "text": "The brief described the design imprecisely, and the design was never checked first.",
+          "correct": true,
+          "why": "Most fix rounds come from imprecise design in the brief; a read-only design pass before writing it catches plan errors cheaply."
+        },
+        {
+          "text": "The agent ran too few tests before committing.",
+          "correct": false,
+          "why": "More tests do not help when the agent was aimed at the wrong design."
+        },
+        {
+          "text": "The report format was too short.",
+          "correct": false,
+          "why": "A short report is intentional because it lands in the orchestrator's context; it is not the cause of rework."
+        }
+      ]
+    },
+    {
+      "question": "You are writing a review brief for a second agent. What should it leave out?",
+      "options": [
+        {
+          "text": "The contract the artifact must meet.",
+          "correct": false,
+          "why": "The contract (spec, invariants, sources) is exactly what a reviewer needs."
+        },
+        {
+          "text": "The checks the reviewer should make.",
+          "correct": false,
+          "why": "Listing the checks keeps the review focused and is part of a good review brief."
+        },
+        {
+          "text": "The author's conclusion that the change is correct.",
+          "correct": true,
+          "why": "A reviewer handed the claim tends to confirm it, so give the artifact and the contract, not the author's reasoning."
+        }
+      ]
+    }
+  ],
+  "reviewed": null
+}

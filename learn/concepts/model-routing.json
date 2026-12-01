@@ -1,0 +1,88 @@
+{
+  "id": "model-routing",
+  "title": "Match the model to the job",
+  "skill": "claude/skills/model-routing/SKILL.md",
+  "problem": "Sending every job to the strongest model burns a limited subscription early, while sending judgement-heavy work to a cheap one lets mistakes through.",
+  "practice": [
+    "Give routine implementation from a decided brief to a mid-tier model, and mechanical edits to the smallest one.",
+    "Keep design, trust-boundary verdicts, triage of findings and merges with the main session.",
+    "Pick the tool by weekly usage: switch implementation to a different provider when usage passes a set threshold.",
+    "Probe any tool with a known-answer prompt before relying on it, and check both exit status and answer.",
+    "Treat every reviewer finding as a claim to verify against the code.",
+    "Run at most two review rounds, and give reviewers the contract and diff, never your conclusion."
+  ],
+  "evidence": "The routing table exists so the subscription lasts until its weekly reset. A review model's 'no findings' answer counts only after the same prompt has caught a deliberately planted bug.",
+  "checks": [
+    {
+      "question": "A local review model returns 'no issues' for a diff. When can you rely on that?",
+      "options": [
+        {
+          "text": "Always, because a clean result is the default for correct code.",
+          "correct": false,
+          "why": "A quota notice or exhausted reasoning budget looks exactly like 'no issues'."
+        },
+        {
+          "text": "When the diff is small enough to read quickly.",
+          "correct": false,
+          "why": "Size does not show that the reviewer actually worked on this diff."
+        },
+        {
+          "text": "Only after the same prompt has detected a planted bug.",
+          "correct": true,
+          "why": "A planted-bug probe through the same pipeline shows the reviewer can find a problem, so its silence means something."
+        }
+      ]
+    },
+    {
+      "question": "Weekly usage is at 90% and you have a decided brief for a routine implementation task. What does the routing say?",
+      "options": [
+        {
+          "text": "Use a different provider's agent first, and keep the subscription model as the fallback.",
+          "correct": true,
+          "why": "Above the threshold the table sends decided-brief implementation to the other provider first to conserve the subscription."
+        },
+        {
+          "text": "Use the strongest model for everything to avoid retries.",
+          "correct": false,
+          "why": "That spends the scarce resource fastest; routine work from a decided brief does not need it."
+        },
+        {
+          "text": "Stop delegating and do the work in the main session.",
+          "correct": false,
+          "why": "The main session is for design, trust and merges; routine implementation stays delegated."
+        },
+        {
+          "text": "Skip review since budget is tight.",
+          "correct": false,
+          "why": "Review is still done; only the tool that performs it changes."
+        }
+      ]
+    },
+    {
+      "question": "A reviewer reports a finding in your change. How do you treat it?",
+      "options": [
+        {
+          "text": "Apply it, because the reviewer is a separate agent.",
+          "correct": false,
+          "why": "Reviewer findings can be wrong; applying them blindly can introduce bugs."
+        },
+        {
+          "text": "As a claim to verify against the code before acting.",
+          "correct": true,
+          "why": "The rule is to verify every finding, then fix those with a concrete failure scenario."
+        },
+        {
+          "text": "Ignore it unless two reviewers agree.",
+          "correct": false,
+          "why": "Agreement is not required; a single finding with a real failure scenario is worth verifying."
+        },
+        {
+          "text": "Ask the reviewer to review its own finding again.",
+          "correct": false,
+          "why": "That adds a round without checking the code, and rounds are capped at two."
+        }
+      ]
+    }
+  ],
+  "reviewed": null
+}
