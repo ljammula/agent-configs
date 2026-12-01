@@ -14,22 +14,27 @@
   "evidence": "The skill exists for a repeating pattern: the agent says done, the person checks by hand, and comes back with what was missed. Lint failures were the most common follow-up, and unformatted new test files needed extra fix commits.",
   "checks": [
     {
-      "question": "You finished a small change and lint is the only check you skipped because the change was tiny. What is the issue?",
+      "question": "You made a one-line change and the test suite passes. What else runs before you say done?",
       "options": [
         {
-          "text": "None; small changes cannot fail lint.",
-          "correct": false,
-          "why": "Lint failures were the most common follow-up even for small changes."
+          "text": "Lint and format, the same as for any change.",
+          "correct": true,
+          "why": "Lint failures were the most common follow-up, and a small change is not a reason to skip the deterministic checks."
         },
         {
-          "text": "Skipping it is fine as long as tests pass.",
+          "text": "Nothing; a passing suite covers a one-line change.",
           "correct": false,
           "why": "Tests and lint check different things; passing one says nothing about the other."
         },
         {
-          "text": "Lint failures are the most common follow-up, so size is not a reason to skip it.",
-          "correct": true,
-          "why": "The rule is explicit: do not skip it because it is a small change."
+          "text": "Only a manual look at the changed line.",
+          "correct": false,
+          "why": "Reading the line is not a check; the deterministic tools catch what the eye skips."
+        },
+        {
+          "text": "A full review round from a second agent.",
+          "correct": false,
+          "why": "Review is useful, but it does not replace running lint and format, which take seconds."
         }
       ]
     },
@@ -64,12 +69,12 @@
         {
           "text": "Confirm the button label is translated.",
           "correct": false,
-          "why": "Translation matters, but it is a different check from the one asked about duplicates."
+          "why": "Translation is a real check, but it would not notice that the screen already offers the same action."
         },
         {
           "text": "Check the button colour matches the theme.",
           "correct": false,
-          "why": "Cosmetic matching does not catch a feature that is already on the screen."
+          "why": "Matching the theme is cosmetic and does not notice a feature that is already on the screen."
         },
         {
           "text": "Scan the screen for another element that already does the same thing.",
@@ -79,5 +84,9 @@
       ]
     }
   ],
-  "reviewed": null
+  "reviewed": {
+    "by": "ljammula",
+    "date": "2026-12-01",
+    "sha256": "3f51e7898516d26ccac32d115ff255a6aba97d4e5fa27ebd664c105e11c78436"
+  }
 }

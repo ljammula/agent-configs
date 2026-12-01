@@ -232,16 +232,16 @@ class RealConceptTests(unittest.TestCase):
     IDS = {"agent-brief", "model-routing", "before-done", "live-validation",
            "pre-pr-review", "karpathy-guidelines"}
 
-    def test_six_real_concepts_validate_and_are_drafts(self):
+    def test_six_real_concepts_validate(self):
         concepts = lib.load_concepts(REAL)
         self.assertEqual({c["id"] for c in concepts}, self.IDS)
         for c in concepts:
-            self.assertEqual(lib.status(c), "draft", c["id"])
             self.assertTrue((ROOT / c["skill"]).is_file(), c["skill"])
 
-    def test_real_concepts_export_zero(self):
-        groups = lib.partition(lib.load_concepts(REAL))
-        self.assertEqual((len(groups["reviewed"]), len(groups["draft"])), (0, 6))
+    def test_no_real_concept_is_stale(self):
+        # A concept edited after its stamp must be re-stamped, or the hub drops it.
+        stale = [c["id"] for c in lib.partition(lib.load_concepts(REAL))["stale"]]
+        self.assertEqual(stale, [])
 
 
 if __name__ == "__main__":
