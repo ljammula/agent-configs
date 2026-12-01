@@ -47,11 +47,35 @@ class Base(unittest.TestCase):
         return path
 
     def run_export(self, *extra):
-        argv = ["--concepts", str(self.cdir), "--out", str(self.out), "--commit", "abc123", *extra]
+        deny = self.tmp / "default-deny.txt"
+        if not deny.exists():
+            deny.write_text("zz-word-never-in-fixtures\n", encoding="utf-8")
+        argv = ["--concepts", str(self.cdir), "--out", str(self.out), "--commit", "abc123", "--deny", str(deny), *extra]
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = export.main(argv)
         return code, out.getvalue(), err.getvalue()
+
+
+class DenyRequiredTests(Base):
+    def call(self, argv):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            return export.main(argv), err.getvalue()
+
+    def test_export_without_deny_fails_and_writes_nothing(self):
+        code, err = self.call(["--concepts", str(self.cdir), "--out", str(self.out), "--commit", "abc"])
+        self.assertEqual(code, 2)
+        self.assertIn("--deny", err)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_deny_file_with_no_words_fails(self):
+        empty = self.tmp / "empty.txt"
+        empty.write_text("# only a comment\n\n", encoding="utf-8")
+        code, err = self.call(["--concepts", str(self.cdir), "--out", str(self.out), "--commit", "abc",
+                               "--deny", str(empty)])
+        self.assertEqual(code, 1)
+        self.assertEqual(list(self.out.iterdir()), [])
 
 
 class HashTests(unittest.TestCase):

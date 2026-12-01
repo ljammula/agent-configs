@@ -41,13 +41,20 @@ def run_export(args: argparse.Namespace) -> int:
     if args.out is None or args.commit is None:
         print("error: --out and --commit are required", file=sys.stderr)
         return 2
+    if not args.deny:
+        print("error: --deny <file> is required; the leak check never runs without it", file=sys.stderr)
+        return 2
     if not args.out.is_dir():
         print(f"error: --out {args.out} must already exist", file=sys.stderr)
+        return 1
+    deny = load_deny(args.deny)
+    if not any(deny.values()):
+        print("error: the deny lists hold no words", file=sys.stderr)
         return 1
     groups = lib.partition(lib.load_concepts(args.concepts))
     report_skipped(groups)
     exported = groups["reviewed"]
-    for cid, name, line in lib.leak_hits([lib.public_form(c) for c in exported], load_deny(args.deny)):
+    for cid, name, line in lib.leak_hits([lib.public_form(c) for c in exported], deny):
         print(f"leak: concept {cid} matched {name} line {line}", file=sys.stderr)
         return 1
     bundle = lib.bundle_bytes(exported)
