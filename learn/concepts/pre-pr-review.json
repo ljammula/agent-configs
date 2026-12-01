@@ -27,9 +27,9 @@
           "why": "Speed is not the problem; the truncation is."
         },
         {
-          "text": "Head changes the exit status to zero.",
+          "text": "The FAIL lines may come from a different test run.",
           "correct": false,
-          "why": "The issue is judging from a truncated view instead of the run's exit status."
+          "why": "The lines come from this run; the risk is that the cut hides the line that matters, so judge the run by its exit status."
         },
         {
           "text": "Test output cannot contain the word FAIL.",
