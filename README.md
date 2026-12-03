@@ -403,13 +403,14 @@ belief turns out to be wrong.
 
 | Path | Holds |
 |---|---|
-| `learn/concepts/*.json` | One "building with agents" concept per skill: explanation plus three quiz checks |
+| `learn/concepts/*.json` | One "building with agents" concept per skill: explanation plus three quiz checks, or an optional `exercise` (starter repo, tag, check command) with zero or three checks |
 | `learn/stamp.py` | Owner tool: records a review (login, date, content hash) in a concept file |
 | `learn/export.py` | Writes `bundle.json` and `manifest.json` for the public learning hub |
 
-Only concepts the owner stamped export, and only while the stamp's hash still
-matches the content; edited or unstamped concepts are skipped. The export
-also fails if any exported text matches a deny-list word.
+Only concepts the owner stamped export; unstamped drafts are skipped. A
+concept edited after its stamp fails the export until it is re-stamped. The
+export also fails if a stamped concept's `skill` is not a file in this repo,
+or if any exported text matches a deny-list word.
 
 ```bash
 python3 learn/export.py --list

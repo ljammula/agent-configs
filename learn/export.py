@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import concepts_lib as lib  # noqa: E402
 
 DEFAULT_CONCEPTS = Path(__file__).resolve().parent / "concepts"
+DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -17,12 +18,17 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--out", type=Path)
     p.add_argument("--deny", type=Path, action="append", default=[])
     p.add_argument("--commit")
+    p.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="checkout that skill paths resolve in")
     return p.parse_args(argv)
 
 
-def report_skipped(groups: dict[str, list[dict]]) -> None:
+def report_stale(groups: dict[str, list[dict]]) -> bool:
     for concept in groups["stale"]:
-        print(f"warning: {concept['id']}.json edited after review; re-review", file=sys.stderr)
+        print(f"error: {concept['id']}.json edited after review; re-stamp it with stamp.py", file=sys.stderr)
+    return bool(groups["stale"])
+
+
+def report_drafts(groups: dict[str, list[dict]]) -> None:
     drafts = ", ".join(c["id"] for c in groups["draft"])
     print(f"{len(groups['draft'])} drafts skipped: {drafts}", file=sys.stderr)
 
@@ -52,8 +58,15 @@ def run_export(args: argparse.Namespace) -> int:
         print("error: the deny lists hold no words", file=sys.stderr)
         return 1
     groups = lib.partition(lib.load_concepts(args.concepts))
-    report_skipped(groups)
+    if report_stale(groups):
+        return 1
+    report_drafts(groups)
     exported = groups["reviewed"]
+    missing = lib.missing_skills(exported, args.root)
+    for cid in missing:
+        print(f"error: concept {cid} skill is not a file in {args.root}", file=sys.stderr)
+    if missing:
+        return 1
     for cid, name, line in lib.leak_hits([lib.public_form(c) for c in exported], deny):
         print(f"leak: concept {cid} matched {name} line {line}", file=sys.stderr)
         return 1
