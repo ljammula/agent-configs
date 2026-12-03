@@ -16,6 +16,7 @@ import stamp  # noqa: E402
 
 REAL = ROOT / "learn" / "concepts"
 SECRET = "zyxwvq"
+EXERCISE = {"repo": "https://example.org/starter", "tag": "step-01", "check": "make check"}
 
 
 def opt(text, correct):
@@ -40,6 +41,8 @@ class Base(unittest.TestCase):
         self.cdir.mkdir()
         self.out = self.tmp / "out"
         self.out.mkdir()
+        (self.tmp / "s").mkdir()
+        (self.tmp / "s" / "SKILL.md").write_text("skill\n", encoding="utf-8")
 
     def write(self, concept):
         path = self.cdir / f"{concept['id']}.json"
@@ -50,7 +53,8 @@ class Base(unittest.TestCase):
         deny = self.tmp / "default-deny.txt"
         if not deny.exists():
             deny.write_text("zz-word-never-in-fixtures\n", encoding="utf-8")
-        argv = ["--concepts", str(self.cdir), "--out", str(self.out), "--commit", "abc123", "--deny", str(deny), *extra]
+        argv = ["--concepts", str(self.cdir), "--out", str(self.out), "--commit", "abc123", "--deny", str(deny),
+                "--root", str(self.tmp), *extra]
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = export.main(argv)
@@ -106,17 +110,55 @@ class GateTests(Base):
         self.assertEqual([c["id"] for c in bundle["concepts"]], ["demo"])
         self.assertEqual(bundle["concepts"][0]["reviewed"], {"by": "owner", "date": "2026-12-01"})
 
-    def test_edit_after_stamp_is_stale_and_skipped(self):
+    def test_edit_after_stamp_is_stale_and_fails_export(self):
+        stamp.stamp(self.write(make("good")), "owner", "2026-12-01")
         path = self.write(make())
         stamp.stamp(path, "owner", "2026-12-01")
         data = json.loads(path.read_text())
         data["problem"] = "changed after review"
         path.write_text(json.dumps(data))
         code, _, err = self.run_export()
+        self.assertEqual(code, 1)
+        self.assertIn("demo.json edited after review; re-stamp it", err)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_missing_skill_file_fails_export(self):
+        c = make()
+        c["skill"] = "s/NOPE.md"
+        stamp.stamp(self.write(c), "o", "2026-12-01")
+        code, _, err = self.run_export()
+        self.assertEqual(code, 1)
+        self.assertIn("concept demo skill is not a file", err)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_skill_outside_root_fails_export(self):
+        outside = self.tmp.parent / f"{self.tmp.name}-outside.md"
+        outside.write_text("x\n", encoding="utf-8")
+        self.addCleanup(outside.unlink)
+        c = make()
+        c["skill"] = f"../{outside.name}"
+        stamp.stamp(self.write(c), "o", "2026-12-01")
+        code, _, _ = self.run_export()
+        self.assertEqual(code, 1)
+
+    def test_draft_with_missing_skill_does_not_block(self):
+        stamp.stamp(self.write(make("good")), "o", "2026-12-01")
+        c = make("wip")
+        c["skill"] = "s/NOT-YET.md"
+        self.write(c)
+        code, _, _ = self.run_export()
         self.assertEqual(code, 0)
-        self.assertIn("demo.json edited after review; re-review", err)
+
+    def test_exercise_passes_through_to_bundle(self):
+        c = make()
+        c["exercise"] = dict(EXERCISE)
+        c["checks"] = []
+        stamp.stamp(self.write(c), "o", "2026-12-01")
+        code, _, _ = self.run_export()
+        self.assertEqual(code, 0)
         bundle = json.loads((self.out / "bundle.json").read_text())
-        self.assertEqual(bundle["concepts"], [])
+        self.assertEqual(bundle["concepts"][0]["exercise"], EXERCISE)
+        self.assertEqual(bundle["concepts"][0]["checks"], [])
 
     def test_drafts_skipped(self):
         self.write(make("one"))
@@ -186,6 +228,58 @@ class ShapeTests(Base):
         path.rename(self.cdir / "other.json")
         code, _, _ = self.run_export()
         self.assertEqual(code, 1)
+
+    def test_unknown_key_fails(self):
+        c = make()
+        c["order"] = 1
+        self.assert_invalid(c)
+
+    def test_empty_checks_without_exercise_fails(self):
+        c = make()
+        c["checks"] = []
+        self.assert_invalid(c)
+
+    def test_exercise_allows_empty_or_three_checks(self):
+        for n, checks in (("none", []), ("three", make()["checks"])):
+            c = make(n)
+            c["exercise"] = dict(EXERCISE)
+            c["checks"] = checks
+            lib.validate(c, n)
+
+    def test_exercise_with_two_checks_fails(self):
+        c = make()
+        c["exercise"] = dict(EXERCISE)
+        c["checks"].pop()
+        self.assert_invalid(c)
+
+    def test_exercise_shape(self):
+        bad = [
+            "not a dict",
+            {"repo": "https://x", "tag": "t"},
+            {**EXERCISE, "extra": "x"},
+            {**EXERCISE, "tag": " "},
+            {**EXERCISE, "check": 1},
+            {**EXERCISE, "repo": "git@host:x.git"},
+            {**EXERCISE, "repo": "https://"},
+            {**EXERCISE, "repo": "https:///path"},
+        ]
+        for exercise in bad:
+            c = make()
+            c["exercise"] = exercise
+            with self.subTest(exercise=exercise), self.assertRaises(lib.InvalidConcept):
+                lib.validate(c, "demo")
+
+    def test_practice_bullets_must_be_text(self):
+        for practice in ([1, 2, 3], ["x", " ", "z"]):
+            c = make()
+            c["practice"] = practice
+            with self.subTest(practice=practice), self.assertRaises(lib.InvalidConcept):
+                lib.validate(c, "demo")
+
+    def test_exercise_is_covered_by_review_hash(self):
+        a, b = make(), make()
+        b["exercise"] = dict(EXERCISE)
+        self.assertNotEqual(lib.review_hash(a), lib.review_hash(b))
 
     def test_one_invalid_file_blocks_valid_ones(self):
         stamp.stamp(self.write(make("good")), "o", "2026-12-01")

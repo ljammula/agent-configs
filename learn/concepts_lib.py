@@ -2,8 +2,11 @@
 import hashlib
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 KEYS = {"id", "title", "skill", "problem", "practice", "evidence", "checks", "reviewed"}
+OPTIONAL_KEYS = {"exercise"}
+EXERCISE_KEYS = {"repo", "tag", "check"}
 CHECKS_PER_CONCEPT = 3
 
 
@@ -48,9 +51,22 @@ def _validate_reviewed(name: str, reviewed: object) -> None:
         raise InvalidConcept(f"{name}: reviewed needs by, date, sha256")
 
 
+def _validate_exercise(stem: str, exercise: object) -> None:
+    if not isinstance(exercise, dict) or set(exercise) != EXERCISE_KEYS:
+        raise InvalidConcept(f"{stem}: exercise needs exactly {sorted(EXERCISE_KEYS)}")
+    for key in sorted(EXERCISE_KEYS):
+        if not isinstance(exercise[key], str) or not exercise[key].strip():
+            raise InvalidConcept(f"{stem}: exercise {key} is empty")
+    url = urlsplit(exercise["repo"])
+    if url.scheme != "https" or not url.netloc:
+        raise InvalidConcept(f"{stem}: exercise repo must be an https URL with a host")
+
+
 def validate(concept: object, stem: str) -> None:
-    if not isinstance(concept, dict) or set(concept) != KEYS:
-        raise InvalidConcept(f"{stem}: keys must be exactly {sorted(KEYS)}")
+    if not isinstance(concept, dict) or not KEYS <= set(concept) <= KEYS | OPTIONAL_KEYS:
+        raise InvalidConcept(
+            f"{stem}: keys must be {sorted(KEYS)} plus optionally {sorted(OPTIONAL_KEYS)}"
+        )
     if concept["id"] != stem:
         raise InvalidConcept(f"{stem}: id {concept['id']!r} does not match file name")
     for key in ("title", "skill", "problem", "evidence"):
@@ -59,9 +75,16 @@ def validate(concept: object, stem: str) -> None:
     practice = concept["practice"]
     if not isinstance(practice, list) or not 3 <= len(practice) <= 6:
         raise InvalidConcept(f"{stem}: practice needs 3-6 bullets")
+    if not all(isinstance(step, str) and step.strip() for step in practice):
+        raise InvalidConcept(f"{stem}: every practice bullet must be non-empty text")
+    if "exercise" in concept:
+        _validate_exercise(stem, concept["exercise"])
     checks = concept["checks"]
-    if not isinstance(checks, list) or len(checks) != CHECKS_PER_CONCEPT:
-        raise InvalidConcept(f"{stem}: needs exactly {CHECKS_PER_CONCEPT} checks")
+    allowed = (0, CHECKS_PER_CONCEPT) if "exercise" in concept else (CHECKS_PER_CONCEPT,)
+    if not isinstance(checks, list) or len(checks) not in allowed:
+        raise InvalidConcept(
+            f"{stem}: needs exactly {CHECKS_PER_CONCEPT} checks (or none when it has an exercise)"
+        )
     for i, check in enumerate(checks, 1):
         _validate_check(f"{stem} check {i}", check)
     _validate_reviewed(stem, concept["reviewed"])
@@ -91,6 +114,17 @@ def partition(concepts: list[dict]) -> dict[str, list[dict]]:
     for concept in concepts:
         groups[status(concept)].append(concept)
     return groups
+
+
+def missing_skills(concepts: list[dict], root: Path) -> list[str]:
+    """Ids whose skill is not a file inside root (the agent-configs checkout)."""
+    base = root.resolve()
+    missing = []
+    for concept in concepts:
+        path = (base / concept["skill"]).resolve()
+        if not path.is_relative_to(base) or not path.is_file():
+            missing.append(concept["id"])
+    return missing
 
 
 def public_form(concept: dict) -> dict:
