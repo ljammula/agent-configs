@@ -19,18 +19,22 @@ block() {
   exit 2
 }
 
+# A command name starts after anything that cannot be part of a name: a space, quote, slash (/usr/bin/git),
+# parenthesis or the start of a segment, so `bash -c 'git push'` and absolute paths are caught too.
+B='(^|[^[:alnum:]_.-])'
+
 # Split on shell separators so each simple command is checked on its own.
 segments=$(sed -E 's/(\|\||&&|;|\|)/\n&\n/g' <<<"$cmd")
 
-grep -qE '(^|[[:space:]])git([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)' <<<"$segments" && block "git push"
-grep -qE '(^|[[:space:]])gh[[:space:]]+(pr[[:space:]]+(create|merge|close|comment|review|edit)|release|repo[[:space:]]+(create|delete|edit)|issue[[:space:]]+(create|comment|close|edit)|api[[:space:]].*(-X|--method)[[:space:]]*(POST|PUT|PATCH|DELETE))' <<<"$cmd" && block "GitHub write"
-grep -qE '(^|[[:space:]])(npm|yarn|pnpm)[[:space:]]+publish|(^|[[:space:]])docker[[:space:]]+push|(^|[[:space:]])twine[[:space:]]+upload' <<<"$cmd" && block "publishing a package or image"
+grep -qE "${B}git([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]'\"]|\$)" <<<"$segments" && block "git push"
+grep -qE "${B}"'gh[[:space:]]+(pr[[:space:]]+(create|merge|close|comment|review|edit)|release|repo[[:space:]]+(create|delete|edit)|issue[[:space:]]+(create|comment|close|edit)|api[[:space:]].*(-X|--method)[[:space:]]*(POST|PUT|PATCH|DELETE))' <<<"$cmd" && block "GitHub write"
+grep -qE "${B}(npm|yarn|pnpm)[[:space:]]+publish|${B}docker[[:space:]]+push|${B}twine[[:space:]]+upload" <<<"$cmd" && block "publishing a package or image"
 grep -qE '(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z|da)?sh([[:space:]]|$)' <<<"$cmd" && block "piping a download into a shell"
-grep -qE '(^|[[:space:]])(ssh|scp|sftp)[[:space:]]' <<<"$cmd" && block "remote shell or copy"
-grep -qE '(^|[[:space:]])rsync[[:space:]].*[[:alnum:]_.-]+:' <<<"$cmd" && block "rsync to a remote host"
+grep -qE "${B}(ssh|scp|sftp)[[:space:]]" <<<"$cmd" && block "remote shell or copy"
+grep -qE "${B}rsync[[:space:]].*[[:alnum:]_.-]+:" <<<"$cmd" && block "rsync to a remote host"
 
 while IFS= read -r seg; do
-  grep -qE '(^|[[:space:]])(curl|wget)[[:space:]]' <<<"$seg" || continue
+  grep -qE "${B}(curl|wget)[[:space:]]" <<<"$seg" || continue
   grep -qE '[[:space:]](-d|--data[a-z-]*|-F|--form|-T|--upload-file|--post-data|--post-file|--body-data)([[:space:]=]|$)|(-X|--request|--method)[[:space:]=]*["'\'']?(POST|PUT|PATCH|DELETE)' <<<"$seg" || continue
   hosts=$(grep -oE 'https?://[^/[:space:]"'\'':]+' <<<"$seg" | sed -E 's|https?://||')
   [ -n "$hosts" ] || block "an HTTP write with no visible host"
