@@ -324,9 +324,9 @@ class LeakTests(Base):
 
 class RealConceptTests(unittest.TestCase):
     IDS = {"agent-brief", "model-routing", "before-done", "live-validation",
-           "pre-pr-review", "karpathy-guidelines"}
+           "pre-pr-review", "karpathy-guidelines", "guard-effects"}
 
-    def test_six_real_concepts_validate(self):
+    def test_real_concepts_validate(self):
         concepts = lib.load_concepts(REAL)
         self.assertEqual({c["id"] for c in concepts}, self.IDS)
         for c in concepts:
