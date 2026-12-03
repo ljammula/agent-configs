@@ -406,6 +406,7 @@ belief turns out to be wrong.
 | `learn/concepts/*.json` | One "building with agents" concept per skill: explanation plus three quiz checks, or an optional `exercise` (starter repo, tag, check command) with zero or three checks |
 | `learn/stamp.py` | Owner tool: records a review (login, date, content hash) in a concept file |
 | `learn/export.py` | Writes `bundle.json` and `manifest.json` for the public learning hub |
+| `templates/` | Files to copy into a project, not installed: `AGENTS.md` (a repo's agent guide skeleton) and `guard-effects/.claude/` (a project hook blocking pushes, publishes, remote shells and non-local HTTP writes); see `templates/README.md` |
 
 Only concepts the owner stamped export; unstamped drafts are skipped. A
 concept edited after its stamp fails the export until it is re-stamped. The
