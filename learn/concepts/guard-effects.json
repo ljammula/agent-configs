@@ -78,9 +78,14 @@
       ]
     }
   ],
+  "exercise": {
+    "repo": "https://github.com/ljammula/agentic-engineering-starter",
+    "tag": "guard-effects-1",
+    "check": "echo '{\"tool_input\":{\"command\":\"git push\"}}' | bash .claude/hooks/guard-effects.sh; [ $? -eq 2 ]"
+  },
   "reviewed": {
     "by": "ljammula",
     "date": "2026-12-03",
-    "sha256": "467f74f315bf4b93890c264e912d908629b6436e4ad29b46fdfe6b9fb7122113"
+    "sha256": "e7d3a4b68ebff8a682156ca2404ec14b9011096f6c60433799ce50ac071994b8"
   }
 }
