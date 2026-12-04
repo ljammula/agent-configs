@@ -88,6 +88,7 @@ agent-configs/
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
 │       ├── before-done/       # Source of the learn concept; the installed copy is pi/skills/before-done
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
+│       ├── hallmark/          # Vendored from nutlope/hallmark: design skill for new pages, sloplint (see UPSTREAM.md)
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
 │       ├── karpathy-guidelines/ # Coding discipline: surgical changes, simplicity
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud WebSearch, machine-conditional
@@ -233,6 +234,14 @@ Triage a large log/output/JSONL file through the resident local model before rea
 
 ### model-routing
 Chooses the model and tool for implementation, review, log triage and lookups by weekly budget.
+
+### hallmark
+Third-party design skill vendored from [nutlope/hallmark](https://github.com/nutlope/hallmark) (MIT) at the commit in
+`UPSTREAM.md`, after a prompt-injection/exfiltration audit. Runs when asked to build a new page or site, or when named
+(`/hallmark redesign <path>`, `/hallmark audit <path>`): a floor of hard rules, a dealt theme, and `scripts/sloplint.mjs`
+(static lint; `--render` needs Puppeteer and Chrome). Image generation is off unless `TOGETHER_API_KEY` is set. The
+edit-time lint hook (`scripts/install-hook.mjs`) is not installed. To update, re-audit and copy the payload listed in
+`UPSTREAM.md`.
 
 ### pre-pr-review
 Self-review passes before a PR, and a cap of two post-PR review rounds.
