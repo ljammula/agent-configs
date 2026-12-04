@@ -16,3 +16,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 -m unittest discover -s tests/learn -t . -v && python3 -m unittest discover -s tests/templates -t . -v
+      - run: bash tests/codex-review/test.sh

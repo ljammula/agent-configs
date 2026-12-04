@@ -35,11 +35,11 @@ PI_STACK_SKILLS=(go-service python-service flutter-app typescript-service postgr
 # already has. PI_PORTABLE_SKILLS is PORTABLE_SKILLS minus that one skill,
 # same pattern as PI_STACK_SKILLS's global-unlink list above.
 PI_PORTABLE_SKILLS=(local-search local-summarize docs-verify pre-pr-review live-validation)
-# Claude-only global skills: agent-brief (Copilot has its own adapted copy)
-# and model-routing.
+# Claude-only global skills: agent-brief (Copilot has its own adapted copy),
+# model-routing, handoff, and codex-review (it drives the Codex CLI).
 # reverse-engineer-anything is vendored from morluto/rea (see UPSTREAM.md);
 # its MCP server is registered separately with `claude mcp add`.
-CLAUDE_ONLY_SKILLS=(agent-brief model-routing reverse-engineer-anything)
+CLAUDE_ONLY_SKILLS=(agent-brief model-routing reverse-engineer-anything handoff codex-review)
 COPILOT_SKILLS=(pre-pr-review agent-brief)
 COPILOT_SHARED_SKILLS=(live-validation)
 # Skills removed from this repo (unused, or switched off). The install still

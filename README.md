@@ -87,6 +87,8 @@ agent-configs/
 │   └── skills/
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
 │       ├── before-done/       # Source of the learn concept; the installed copy is pi/skills/before-done
+│       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
+│       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
 │       ├── karpathy-guidelines/ # Coding discipline: surgical changes, simplicity
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud WebSearch, machine-conditional
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
@@ -182,7 +184,7 @@ See [pi/README.md](pi/README.md) for details.
 | Skill | Agents | Source |
 |---|---|---|
 | `karpathy-guidelines`, `local-search`, `local-summarize`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
-| `agent-brief`, `model-routing`, `reverse-engineer-anything` | Claude | `claude/skills/` |
+| `agent-brief`, `model-routing`, `reverse-engineer-anything`, `handoff`, `codex-review` | Claude | `claude/skills/` |
 | `before-done` | Claude, Codex, pi | installed from `pi/skills/before-done` (links into `~/code/pi-harness-hardening`); `claude/skills/before-done` is the stamped source of the `learn/` concept |
 | `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `codex/skills/` |
 
@@ -201,6 +203,19 @@ Writes a subagent's brief and picks its model tier.
 ### before-done
 Completion gate before reporting a task done: diff review, lint, format,
 tests, CI status and review threads.
+
+### codex-review
+Adversarial Codex review of a finished change: a `git archive` copy with names
+redacted, a prompt of falsifiable claims, `codex exec -s read-only` under
+`scripts/codex-guard.sh` (refuses to start beside another Codex job or at 40%
+of the shared plan's 5-hour window, stops the job at 80%), then each finding
+reproduced on the live code before it is accepted. Tests: `bash tests/codex-review/test.sh`.
+
+### handoff
+Handoff for a new session: answers whether to hand off, writes
+`HANDOFF-<date>-<topic>.md` in the project's notes repo (start prompt, state
+table, next steps with commands), updates `STATUS.md` and the history file,
+and prints the start prompt.
 
 ### karpathy-guidelines
 Coding discipline rules: think before coding, simplicity first, surgical changes, goal-driven execution with verifiable success criteria.

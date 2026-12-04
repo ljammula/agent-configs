@@ -35,6 +35,12 @@ before pushing.
 - Done means a test covers the changed behaviour and you exercised the
   feature in the running app; a clean build or analyzer run is not done. For
   pipeline, integration, CLI, or UI-flow changes: `live-validation` skill.
+- A report at the end of a task starts with one status line: `DONE`,
+  `NOT DONE: <what remains>`, or `RUNNING: <job>, next check <time>`; the
+  evidence follows. While a background job runs, say what is running and
+  when you will next report.
+- A Codex adversarial review (when a project rule or the user asks for
+  one): `codex-review` skill. A session handoff: `handoff` skill.
 - Triage findings by concrete failure scenario: correctness and usability bugs
   first; cosmetic or no-trigger findings get a minimal fix or a follow-up note.
 - After fixing a bug, name what stops it recurring (a regression test, a
