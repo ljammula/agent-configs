@@ -1,0 +1,86 @@
+{
+  "id": "repo-context",
+  "title": "Give the agent the repo's context",
+  "skill": "templates/AGENTS.md",
+  "problem": "An agent changes code it has just met: it guesses the check command, misses a rule no single file shows (route order decides auth, a new model needs a migration line), and stops without running the checks it never heard of.",
+  "practice": [
+    "Commit an AGENTS.md at the repo root with what a new teammate would ask on day one: commands, layout, rules and tests.",
+    "List the exact commands for the full check, one test, the contract and running the app, and run each one before writing it down.",
+    "Write the rules the code follows that a reader cannot guess from one file, each with where it applies.",
+    "Define the domain words the issues use in a GLOSSARY.md.",
+    "Add a CLAUDE.md holding `@AGENTS.md`, so Claude Code and Codex read one source."
+  ],
+  "evidence": "Measured in the starter repo (Codex CLI 0.167.0, gpt-6-luna) on list-validation, the one task Codex missed in a 20-task screen without a guide: 1 of 5 runs passed without the guide, 5 of 5 with it. No failed run ran `make verify` or `make contract`; with the guide 4 of 5 runs ran `make verify`. One task, chosen after the screen, 5 runs per arm.",
+  "checks": [
+    {
+      "question": "Without a repo guide, Codex failed one task in 4 of 5 runs. What did the failed runs have in common?",
+      "options": [
+        {
+          "text": "None of them ran the repo's check or contract commands before finishing.",
+          "correct": true,
+          "why": "The run logs show no `make verify` or `make contract` in any failed run; with the guide naming them, 4 of 5 runs ran `make verify` and all 5 passed."
+        },
+        {
+          "text": "They ran out of time on a long task.",
+          "correct": false,
+          "why": "The failed runs finished in about half a minute each; they stopped early, not late."
+        },
+        {
+          "text": "They edited generated code by hand.",
+          "correct": false,
+          "why": "Nothing in the runs points to that; what they skipped was the checks."
+        }
+      ]
+    },
+    {
+      "question": "Which line belongs in the Rules section of AGENTS.md?",
+      "options": [
+        {
+          "text": "Route order in hello.go decides auth: groups registered after the auth middleware require a token.",
+          "correct": true,
+          "why": "It is true across files and no single file shows it, which is what the Rules section is for."
+        },
+        {
+          "text": "Write clean, readable code.",
+          "correct": false,
+          "why": "It applies to any repo and tells the agent nothing about this one."
+        },
+        {
+          "text": "The users package handles users.",
+          "correct": false,
+          "why": "The folder name already says so; the Layout section covers where things live."
+        }
+      ]
+    },
+    {
+      "question": "Claude Code reads CLAUDE.md and Codex reads AGENTS.md. How do you keep one source?",
+      "options": [
+        {
+          "text": "Write AGENTS.md and make CLAUDE.md a one-line `@AGENTS.md` import.",
+          "correct": true,
+          "why": "Both agents then read the same text, and an edit lands once."
+        },
+        {
+          "text": "Keep two copies and update both when something changes.",
+          "correct": false,
+          "why": "Copies drift; the first edit made to one of them makes the agents disagree."
+        },
+        {
+          "text": "Put the guide in README.md, which every agent reads.",
+          "correct": false,
+          "why": "Neither agent loads README.md as instructions by default, and it is written for people, not for an agent's first task."
+        }
+      ]
+    }
+  ],
+  "exercise": {
+    "repo": "https://github.com/ljammula/agentic-engineering-starter",
+    "tag": "repo-context-1",
+    "check": "test -f AGENTS.md && test -f GLOSSARY.md && grep -qx '@AGENTS.md' CLAUDE.md"
+  },
+  "reviewed": {
+    "by": "ljammula",
+    "date": "2026-12-04",
+    "sha256": "a90d6c222d709a7569ae6d5dba3ad8e8bb2fee5be7f2f8053276a58c4c6aa197"
+  }
+}
