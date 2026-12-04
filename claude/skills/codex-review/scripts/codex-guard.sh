@@ -51,8 +51,12 @@ if [ "$used" -ge "$start_max" ]; then
   exit 2
 fi
 
-"$@" &
+# A background job in a non-interactive shell gets /dev/null as stdin; keep the guard's own stdin
+# (`codex exec -` reads its prompt there) by passing it on fd 3.
+exec 3<&0
+"$@" <&3 3<&- &
 child=$!
+exec 3<&-
 while kill -0 "$child" 2>/dev/null; do
   sleep "$interval"
   used=$(plan_used)
