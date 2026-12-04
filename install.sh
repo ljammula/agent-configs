@@ -45,7 +45,7 @@ COPILOT_SHARED_SKILLS=(live-validation)
 # Skills removed from this repo (unused, or switched off). The install still
 # unlinks them from machines that hold the old links. pi/skills keeps its own.
 RETIRED_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut
-  docs-verify harvest-learnings project-bootstrap wiring-verify)
+  docs-verify harvest-learnings project-bootstrap wiring-verify buildgate-retro buildgate-bundle)
 PROJECT_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut)
 DISABLED_PI_EXTENSIONS=(co-change-suggest.ts continuation-nudge.ts)
 
