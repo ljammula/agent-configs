@@ -207,8 +207,10 @@ tests, CI status and review threads.
 ### codex-review
 Adversarial Codex review of a finished change: a `git archive` copy with names
 redacted, a prompt of falsifiable claims, `codex exec -s read-only` under
-`scripts/codex-guard.sh` (refuses to start beside another Codex job or at 40%
-of the shared plan's 5-hour window, stops the job at 80%), then each finding
+`scripts/codex-guard.sh` (reads the plan from the Codex app server through
+`scripts/plan-usage.py`; refuses to start beside another Codex job, at 40% of
+the shared plan's 5-hour window, when usage is not allowed or unreadable; stops
+the job at 80%), then each finding
 reproduced on the live code before it is accepted. Tests: `bash tests/codex-review/test.sh`.
 
 ### handoff

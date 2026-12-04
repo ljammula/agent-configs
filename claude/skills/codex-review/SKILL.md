@@ -15,12 +15,15 @@ replacement for it.
 
 ## Steps
 
-1. **Plan check.** The guard refuses to start when another `codex exec` is
-   running or the plan's 5-hour window is at 40% or more, and stops the job
-   at 80%. To see the number first without starting anything:
-   `~/.claude/skills/codex-review/scripts/codex-guard.sh -m 0 -- true`
-   prints the reading, then refuses. A project may set a start window (e.g.
-   off-peak hours); honour it.
+1. **Plan check.** The guard reads the plan from the Codex app server
+   (`scripts/plan-usage.py`, `account/rateLimits/read`, costs no usage; rollout
+   files no longer carry the numbers). It refuses to start when another
+   `codex exec` is running, when the 5-hour window is at 40% or more, when the
+   plan says usage is not allowed, or when the reading fails; it stops the job
+   at 80%. To see the number without starting anything:
+   `python3 -I ~/.claude/skills/codex-review/scripts/plan-usage.py`. A project
+   may set a start window (e.g. off-peak hours); honour it. The same guard wraps
+   any Codex batch: `codex-guard.sh -- scripts/measure-codex.sh ...`.
 2. **Review copy.** `git archive <ref> | tar -x -C <scratch>/review-copy`
    (no `.git`, no untracked files). Redact the owner's name, emails, hostnames
    and private repo names (`LICENSE`, `README.md`, configs); use the project's
