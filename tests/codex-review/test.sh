@@ -70,6 +70,11 @@ echo 10 > "$tmp/usage"
 "$guard" -- sh -c 'exit 3' 'codex exec' 2>/dev/null; rc=$?
 check "guard: exit status passes through" 3 "$rc"
 
+# 3b. The command reads the guard's stdin (`codex exec -` takes its prompt there); a background job would get /dev/null.
+echo 10 > "$tmp/usage"
+got=$(echo "the prompt" | "$guard" -- cat 2>/dev/null)
+check "guard: stdin reaches the command" "the prompt" "$got"
+
 # 4. Plan crosses stop while running: the guard kills the job and exits 2.
 echo 10 > "$tmp/usage"
 ( sleep 2; echo 85 > "$tmp/usage" ) &
