@@ -130,6 +130,11 @@ activity, but `SKILL.md` becomes part of the assistant's system context
 the moment it's installed, so it gets audited like any other supply-chain
 dependency, not skipped because the repo looks credible.
 
+Vetted third-party skills: `reverse-engineer-anything` and `hallmark`
+(`claude/skills/<name>/UPSTREAM.md`). Use `hallmark` in a subagent or a
+non-interactive run only when the task names it: it opens with four
+questions and may start the project's app.
+
 ## Parallel agent worktrees
 
 After a worktree's branch merges (`git merge-base --is-ancestor <branch> main`),
