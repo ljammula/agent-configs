@@ -86,44 +86,24 @@ agent-configs/
 │   │   └── gh-account-guard/  # push/merge/PR create as ljammula, gh pr review as narsimha-j
 │   └── skills/
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
-│       ├── backend-dev/       # Go discipline: red/green TDD, layering, contracts, fail-closed
-│       ├── before-done/       # Completion gate: local review, lint, fmt, l10n, spec, CI, review threads (+ scripts/)
-│       ├── docs-verify/       # Doc edits verified: link liveness, rename sweeps (+ scripts/)
-│       ├── feature-dev/       # Spec-to-ship feature workflow: spec, branch, l10n, PR, roadmap
-│       ├── frontend-dev/      # Flutter discipline: red/green TDD, list ordering, l10n, visual verify
-│       ├── harvest-learnings/ # Promote a project's lessons into global CLAUDE.md/skills/hooks (user-invoked)
+│       ├── before-done/       # Source of the learn concept; the installed copy is pi/skills/before-done
 │       ├── karpathy-guidelines/ # Coding discipline: surgical changes, simplicity
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud WebSearch, machine-conditional
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
 │       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │       ├── model-routing/     # Routes implementation, review, log triage, and lookups by budget
-│       ├── pr-remediate/      # Force-push rebase recovery (user-triggered only)
 │       ├── pre-pr-review/     # Self-review passes before a PR + 2-round post-PR review cap
-│       ├── project-bootstrap/ # New-repo setup: AGENTS.md, verify/live-smoke, notes repo, templates (user-invoked)
-│       ├── release/           # Tag-driven deploy: verify, semver tag, watch CI, smoke prod
-│       ├── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
-│       ├── self-review/       # Two-account PR review via narsimha-j + optional local second opinion, guaranteed switch-back
-│       └── wiring-verify/    # N-step feature wiring completeness checker
+│       └── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
 │
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
 │   ├── AGENTS.md              # Global instructions for Codex (+ local execution harness note)
 │   ├── RTK.md                 # RTK token-killer reference for Codex
 │   └── skills/
-│       ├── backend-dev/
-│       ├── before-done/       # + local review (Phase 0) + scripts/
-│       ├── docs-verify/
-│       ├── feature-dev/
-│       ├── frontend-dev/
 │       ├── karpathy-guidelines/
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud search, machine-conditional
 │       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │       ├── live-validation/
-│       ├── pre-pr-review/
-│       ├── project-bootstrap/
-│       ├── pr-remediate/
-│       ├── release/
-│       ├── self-review/       # + optional local second opinion
-│       └── wiring-verify/
+│       └── pre-pr-review/
 │
 ├── copilot/                   # GitHub Copilot CLI — ~/.copilot/ + ~/.github/
 │   ├── CLAUDE.md              # Karpathy + before-done + release + self-review guidelines (+ machine-conditional local second-opinion notes)
@@ -185,7 +165,7 @@ agent-configs/
 | `copilot/CLAUDE.md` | `~/.copilot/CLAUDE.md` |
 | `copilot/copilot-instructions.md` | `~/.copilot-instructions.md` |
 | `copilot/github-copilot-instructions.md` | `~/.github/copilot-instructions.md` |
-| `copilot/skills/<name>/`, `codex/skills/{live-validation,project-bootstrap}/` | `~/.copilot/skills/<name>` |
+| `copilot/skills/<name>/`, `codex/skills/live-validation/` | `~/.copilot/skills/<name>` |
 | `pi/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
 | `pi/extensions/<name>.ts`, `pi/extensions/<name>/` | `~/.pi/agent/extensions/<name>` |
 | `pi/prompts/<name>.md` | `~/.pi/agent/prompts/<name>.md` |
@@ -199,113 +179,49 @@ See [pi/README.md](pi/README.md) for details.
 
 ### Scope and portability
 
-Skills are intentionally not all generic. Their location should follow their
-scope:
+| Skill | Agents | Source |
+|---|---|---|
+| `karpathy-guidelines`, `local-search`, `local-summarize`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
+| `agent-brief`, `model-routing`, `reverse-engineer-anything` | Claude | `claude/skills/` |
+| `before-done` | Claude, Codex, pi | installed from `pi/skills/before-done` (links into `~/code/pi-harness-hardening`); `claude/skills/before-done` is the stamped source of the `learn/` concept |
+| `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `codex/skills/` |
 
-- **Portable skills:** `karpathy-guidelines`, `local-search`, and
-  `local-summarize` are useful across projects. `docs-verify` is also broadly
-  applicable, though its helper-script path is installation-specific. Keep
-  these in this machine-config repository and install them globally.
-- **Harvested workflow skills:** `pre-pr-review`, `live-validation`, and
-  `project-bootstrap` hold lessons promoted from project work; Claude and
-  Codex each get a copy (Codex's is agent-neutral) and Copilot a condensed
-  Copilot CLI gets real skills in `~/.copilot/skills/`: adapted copies of
-  `pre-pr-review` and `agent-brief` in `copilot/skills/`, plus the Codex
-  copies of `live-validation` and `project-bootstrap`. pi gets
-  `pre-pr-review` and `live-validation` from pi-harness-hardening (linked via
-  `pi/skills/`). `harvest-learnings` is Claude-only: it reads Claude Code's
-  transcript format.
-- **Portable workflow cores with project overlays:** `before-done` and
-  `wiring-verify` express useful general workflows. A shared core should keep
-  generic checks (diff review, formatting, linting, tests, worktree/CI checks),
-  while each project supplies its own commands and wiring patterns.
-- **personal-assistant-specific skills:** `backend-dev`, `frontend-dev`, `feature-dev`,
-  `pr-remediate`, `release`, and `self-review` deliberately encode the DayTrix app's
-  architecture and operations—Go/Flutter layout, Firebase conventions,
-  localization files, deployment, and GitHub accounts. These belong in the
-  `personal-assistant` repository, not in a global skill installation.
-- **Spec-driven-development skills** (`setup-matt-pocock-skills`, `to-spec`,
-  `to-tickets`, `implement`, and the rest of the engineering/productivity set)
-  come from the `mattpocock-skills@claude-plugins-official` Claude Code
-  plugin (`claude plugins install mattpocock-skills` /
-  `/plugin install mattpocock-skills`), not from this repo — do not vendor a
-  copy here; that plugin already tracks upstream and updates itself.
+Spec-driven-development skills (`to-spec`, `to-tickets`, `implement` and the
+rest) come from the `mattpocock-skills@claude-plugins-official` plugin, not
+from this repo; do not vendor a copy here.
 
-The intended ownership is:
+`install.sh` unlinks `RETIRED_SKILLS` (removed from this repo) from machines
+that still hold their links. A skill that depends on one app's architecture,
+commands or accounts belongs in that app's repository, not here. Each direct
+child of an agent's `skills/` directory is one skill containing `SKILL.md`.
 
-```
-~/code/agent-configs/
-  <agent>/skills/                 # globally installed, portable skills
-    karpathy-guidelines/
-    local-search/
-    local-summarize/
-    docs-verify/
-
-~/code/personal-assistant/
-  <project agent configuration>/  # versioned with the application
-    skills/
-      backend-dev/
-      frontend-dev/
-      feature-dev/
-      before-done/
-      wiring-verify/
-      pr-remediate/
-      release/
-      self-review/
-```
-
-The source tree retains the historical project-specific skill bodies while
-ownership is migrated, but `install.sh` removes their managed global links for
-Claude, Codex, and Pi. Pi exposes the DayTrix bodies only when
-`project-skill-overlay.ts` verifies the exact `ljammula/personal-assistant`
-Git remote. Unrelated repositories receive none of their descriptions or
-bodies. Do not add further project-specific global links. Do not nest category
-folders inside an agent's runtime `skills/` directory: `install.sh` discovers
-only direct children, and each direct child must be one skill containing
-`SKILL.md`.
-
-The deciding question is: “Would this skill remain correct in an unrelated
-repository?” If yes, it is global; if it depends on this app's architecture,
-commands, deployment, or accounts, it belongs with `personal-assistant`.
-
-### backend-dev
-Background discipline, not a runnable command (`user-invocable: false`). Go backend discipline: red/green table-driven TDD, handler→service→repository layering with sentinel errors, the private→household→share fallback chain, API-contract sync with Flutter models, and fail-closed security defaults (secrets, SSRF, CORS, auth).
+### agent-brief
+Writes a subagent's brief and picks its model tier.
 
 ### before-done
-Completion gate that runs before reporting any task done. Optionally opens with a local-model second opinion on the diff (`local-review.sh`, machine-conditional, evidence to triage not trust), then checks lint, format cleanliness (`make fmt`), l10n key parity across all `.arb` files, spec docs, duplicate UI, test suite, CI status, and review threads. Deterministic checks are bundled scripts (`verify-git.sh`, `check-ci.sh`, `check-threads.sh`, `check-l10n.sh`); resolves fixed review threads via `narsimha-j`.
-
-### local-search
-Route trivial, low-stakes lookups (API signatures, error messages, version/changelog checks) to a local SearXNG instance instead of cloud WebSearch. No local model in the loop — Claude reads and judges raw search results directly, so there's no logic-bug risk to weigh. Machine-conditional on the SearXNG port being reachable.
-
-### local-summarize
-Triage a large log/output/JSONL file through the resident local model before reading it into Claude's own context — flags line ranges worth a direct read rather than producing a trusted digest, since a hallucinated summary of a stack trace is worse than useless. Machine-conditional on the local model port being reachable.
-
-### docs-verify
-Generate-and-verify for documentation changes: apply the edit, then prove it landed — `check-links.sh` verifies every URL responds, `check-stale-terms.sh` verifies terminology renames swept clean, plus a semantic consistency pass.
-
-### feature-dev
-Spec-to-ship feature workflow codified from project history: read the spec/roadmap before coding, branch, implement surgically, localization sweep, `make verify`, PR, self-review, and mark the roadmap item shipped after merge.
-
-### frontend-dev
-Background discipline, not a runnable command (`user-invocable: false`). Flutter discipline: red/green TDD with bloc and widget tests, correct state-management choice (BLoC vs ChangeNotifier), list-ordering and item-identity tests, golden refresh, l10n completeness, and visual verification via local-preview screenshots.
+Completion gate before reporting a task done: diff review, lint, format,
+tests, CI status and review threads.
 
 ### karpathy-guidelines
 Coding discipline rules: think before coding, simplicity first, surgical changes, goal-driven execution with verifiable success criteria.
 
-### pr-remediate
-Recovery runbook for a branch partially squash-merged to main; ends in a force push, so it is user-triggered only (`disable-model-invocation: true` in the Claude variant).
+### live-validation
+"Done" means a live end-to-end run passed: exit bars, oracles, dated records.
 
-### release
-End-to-end tag-driven deploy; pushes a tag and deploys to production, so it is user-triggered only (`disable-model-invocation: true` in the Claude variant). Preflight on a clean `main`, `make verify`, semver bump computed by `next-version.sh` from the commits since the last tag, push the tag, watch the deploy workflow, smoke-test production with `make test-e2e`. Deploy failures stop the flow without touching the tag.
+### local-search
+Route trivial, low-stakes lookups (API signatures, error messages, version/changelog checks) to a local SearXNG instance instead of cloud WebSearch. Machine-conditional on the SearXNG port being reachable.
+
+### local-summarize
+Triage a large log/output/JSONL file through the resident local model before reading it into Claude's own context; it flags line ranges worth a direct read, not a trusted digest. Machine-conditional on the local model port being reachable.
+
+### model-routing
+Chooses the model and tool for implementation, review, log triage and lookups by weekly budget.
+
+### pre-pr-review
+Self-review passes before a PR, and a cap of two post-PR review rounds.
 
 ### reverse-engineer-anything
 Third-party skill vendored from [morluto/rea](https://github.com/morluto/rea) (MIT) at the commit in `UPSTREAM.md`, after a prompt-injection/exfiltration audit. Routes reverse-engineering targets (native binaries, JS/Electron, .NET, APKs, captures) to REA's MCP tools. Needs the REA MCP server registered: `claude mcp add --scope user rea -- node ~/code/rea/scripts/rea.mjs mcp`. To update, re-audit the new `.agents/skills/reverse-engineer-anything/` and copy it over.
-
-### self-review
-Two-account PR review flow; posts public comments and switches the machine-wide `gh` account, so it is user-triggered only (`disable-model-invocation: true` in the Claude variant). Switch to `narsimha-j`, optionally get a local-model second opinion on the diff first (machine-conditional, candidates to verify not confirmed findings), review the diff (correctness → surgical scope → simplicity → conventions), post inline findings as `COMMENT`, approve only when clean, and unconditionally switch back to `ljammula` on every exit path.
-
-### wiring-verify
-Verifies that every step in a documented N-step feature wiring pattern exists in code. Generates stubs for missing steps.
 
 ## Mods
 
