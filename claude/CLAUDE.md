@@ -100,7 +100,7 @@ local model for code edits. The Aider benchmark found local code edits cost more
 tokens and ran 5-10x slower (`~/code/local-model-bench/STATUS.md`).
 
 The read-only local services are worth using: code review and log triage
-(`:8080`) and SearXNG (`:8888`), used by `before-done`/`self-review`/
+(`:8080`) and SearXNG (`:8888`), used by `before-done`/
 `local-summarize`/`local-search`. They resolve through `AI_STACK_HOST`
 (default in `~/.zshenv`: `<studio-host>`, the Tailscale MagicDNS name; FQDN
 `<studio-host>.<tailnet>.ts.net` where Tailscale isn't the active resolver;

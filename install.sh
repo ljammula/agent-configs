@@ -8,7 +8,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FORCE="${1:-}"
 
-PORTABLE_SKILLS=(karpathy-guidelines local-search local-summarize docs-verify pre-pr-review live-validation project-bootstrap)
+PORTABLE_SKILLS=(karpathy-guidelines local-search local-summarize pre-pr-review live-validation)
 # Pi-only global skills: no claude/skills or codex/skills counterpart exists,
 # so these aren't in PORTABLE_SKILLS (link_skills silently skips a name whose
 # source dir is missing, but calling them "portable" when they're not would
@@ -35,13 +35,17 @@ PI_STACK_SKILLS=(go-service python-service flutter-app typescript-service postgr
 # already has. PI_PORTABLE_SKILLS is PORTABLE_SKILLS minus that one skill,
 # same pattern as PI_STACK_SKILLS's global-unlink list above.
 PI_PORTABLE_SKILLS=(local-search local-summarize docs-verify pre-pr-review live-validation)
-# Claude-only global skills: agent-brief (Copilot has its own adapted copy),
-# harvest-learnings (reads Claude Code's transcript format), and model-routing.
+# Claude-only global skills: agent-brief (Copilot has its own adapted copy)
+# and model-routing.
 # reverse-engineer-anything is vendored from morluto/rea (see UPSTREAM.md);
 # its MCP server is registered separately with `claude mcp add`.
-CLAUDE_ONLY_SKILLS=(agent-brief harvest-learnings model-routing reverse-engineer-anything)
+CLAUDE_ONLY_SKILLS=(agent-brief model-routing reverse-engineer-anything)
 COPILOT_SKILLS=(pre-pr-review agent-brief)
-COPILOT_SHARED_SKILLS=(live-validation project-bootstrap)
+COPILOT_SHARED_SKILLS=(live-validation)
+# Skills removed from this repo (unused, or switched off). The install still
+# unlinks them from machines that hold the old links. pi/skills keeps its own.
+RETIRED_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut
+  docs-verify harvest-learnings project-bootstrap wiring-verify)
 PROJECT_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut)
 DISABLED_PI_EXTENSIONS=(co-change-suggest.ts continuation-nudge.ts)
 
@@ -82,7 +86,7 @@ unlink_managed_skills() {
     local target="$target_root/$name"
     if [[ -L "$target" && "$(readlink "$target")" == "$source_root/$name" ]]; then
       rm "$target"
-      echo "unlinked project-specific global skill: $target"
+      echo "unlinked retired skill: $target"
     fi
   done
 }
@@ -105,22 +109,22 @@ link "$REPO_ROOT/claude/hooks/format-on-edit.sh" "$HOME/.claude/hooks/format-on-
 link "$REPO_ROOT/claude/hooks/bash-guard.sh" "$HOME/.claude/hooks/bash-guard.sh"
 link "$REPO_ROOT/claude/hooks/complexity-on-edit.sh" "$HOME/.claude/hooks/complexity-on-edit.sh"
 link "$REPO_ROOT/claude/hooks/usage-check.sh" "$HOME/.claude/hooks/usage-check.sh"
-unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${PROJECT_SKILLS[@]}"
+unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}"
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" "${PORTABLE_SKILLS[@]}" "${CLAUDE_ONLY_SKILLS[@]}"
 unlink_legacy_core_skill "$HOME/.claude/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
 unlink_legacy_core_skill "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills/wiring-verify"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.claude/skills/before-done"
-link "$REPO_ROOT/pi/skills/wiring-verify" "$HOME/.claude/skills/wiring-verify"
+unlink_legacy_core_skill "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Codex
 link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 link "$REPO_ROOT/codex/RTK.md" "$HOME/.codex/RTK.md"
-unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${PROJECT_SKILLS[@]}"
+unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}"
 link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" "${PORTABLE_SKILLS[@]}"
 unlink_legacy_core_skill "$HOME/.codex/skills/before-done" "$REPO_ROOT/codex/skills/before-done"
 unlink_legacy_core_skill "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.codex/skills/before-done"
-link "$REPO_ROOT/pi/skills/wiring-verify" "$HOME/.codex/skills/wiring-verify"
+unlink_legacy_core_skill "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Pi (skills auto-discover from ~/.pi/agent/skills/<name>/SKILL.md; extensions
 # from ~/.pi/agent/extensions/<name>.ts or <name>/index.ts load unconditionally
@@ -164,9 +168,10 @@ link "$REPO_ROOT/copilot/copilot-instructions.md" "$HOME/.copilot-instructions.m
 link "$REPO_ROOT/copilot/github-copilot-instructions.md" "$HOME/.github/copilot-instructions.md"
 # Copilot CLI reads ~/.copilot/skills/<name>/SKILL.md. pre-pr-review and
 # agent-brief are adapted to Copilot's own commands (/review, /rubber-duck,
-# fleet subagents); live-validation and project-bootstrap reuse the
-# agent-neutral Codex copies rather than keeping a third copy.
+# fleet subagents); live-validation reuses the agent-neutral Codex copy
+# rather than keeping a third copy.
 link_skills "$REPO_ROOT/copilot/skills" "$HOME/.copilot/skills" "${COPILOT_SKILLS[@]}"
+unlink_managed_skills "$HOME/.copilot/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}"
 link_skills "$REPO_ROOT/codex/skills" "$HOME/.copilot/skills" "${COPILOT_SHARED_SKILLS[@]}"
 
 # pi-harness-hardening is now the authoritative source for everything

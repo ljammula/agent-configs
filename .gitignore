@@ -22,3 +22,6 @@ settings.local.json
 # only keeps new run output out of `git status` -- `git add -f` still works
 # for a snapshot deliberately kept as a historical record.
 pi/evals/battery-results/
+
+# Python bytecode
+__pycache__/
