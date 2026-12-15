@@ -37,7 +37,7 @@ test("installer removes managed DayTrix and stack-skill globals, installs portab
 	assert.equal(await readlink(join(extensions, "wall-clock-budget-nudge.ts")), join(repo, "pi/extensions/wall-clock-budget-nudge.ts"));
 });
 
-test("ordinary upgrades replace known legacy core skill links", async () => {
+test("ordinary upgrades replace legacy before-done links and drop retired wiring-verify links", async () => {
 	const home = await mkdtemp(join(tmpdir(), "pi-install-legacy-"));
 	const claudeSkills = join(home, ".claude/skills");
 	const codexSkills = join(home, ".codex/skills");
@@ -50,6 +50,6 @@ test("ordinary upgrades replace known legacy core skill links", async () => {
 	await execFileAsync("bash", [join(repo, "install.sh")], { env: { ...process.env, HOME: home } });
 	for (const skills of [claudeSkills, codexSkills]) {
 		assert.equal(await readlink(join(skills, "before-done")), join(repo, "pi/skills/before-done"));
-		assert.equal(await readlink(join(skills, "wiring-verify")), join(repo, "pi/skills/wiring-verify"));
+		await assert.rejects(readlink(join(skills, "wiring-verify")), { code: "ENOENT" });
 	}
 });

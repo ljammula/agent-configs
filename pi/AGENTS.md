@@ -149,22 +149,16 @@ activity.
 
 A `git worktree` created for a fanned-out task does not clean itself up
 once its branch merges. 13 merged-but-unpruned worktrees were found
-accumulating in `personal-assistant` this way, holding 1.4GB. After
-confirming a worktree's branch is merged (`git merge-base --is-ancestor
-<branch> main`), remove it — `git worktree remove <path>` then `git
-branch -d <branch>` — rather than leaving it for later.
+accumulating in `personal-assistant` this way, holding 1.4GB.
+Once a worktree's PR is merged (`gh pr view <n> --json state` shows `MERGED`), remove it — `git worktree remove <path>` then `git branch -D <branch>` (squash merges never make the branch an ancestor of main, so `-d` refuses) — rather than leaving it for later.
 
 ## Context discipline
 
 The local model has a 96K context window — roughly a fifth of a cloud model's.
 Protect it:
 
-- Prefer `rtk <cmd>` over raw `git`/`ls`/`find`/`cargo` etc. It is a
-  token-optimized proxy over the same commands and cuts 60-90% of the output.
-  `rtk gain` shows the savings. Never pipe a whole log file into context; use
-  the `local-summarize` skill to find the interesting line range first.
-- RTK's summary of test output can be wrong (a passing `go test` run once
-  read "No tests found"). Save test output to a file, read it with
-  `rtk proxy grep`, and decide pass or fail by exit status.
+- Never pipe a whole log file into context; use the `local-summarize` skill
+  to find the interesting line range first. Save test output to a file and
+  decide pass or fail by exit status.
 - Read the specific part of a file you need (`offset`/`limit`), not the whole file.
 - Search with `rg` and read the hits, rather than reading files to search them.

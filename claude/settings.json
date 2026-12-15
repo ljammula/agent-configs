@@ -178,8 +178,8 @@
       "### User-specific",
       "**Primary use of Claude Code**: software development (DayTrix — Flutter + Go productivity app)",
       "**Trusted repo**: /Users/me/code/personal-assistant (this repo), remote origin https://github.com/ljammula/personal-assistant.git — private, so confidential material is fine here but secrets/credentials are still never committed",
-      "**Org-specific CLiHs**: None configured — `rtk` (repo review/skill tooling) and `flutter`/`dart` are routine project CLIs seen frequently in this project's transcripts",
-      "**routine under this repo prefix**: routine use of `make`, `flutter`, `dart`, `gofmt`, `rtk` within /Users/me/code/personal-assistant is expected day-to-day activity"
+      "**Org-specific CLiHs**: None configured — `flutter`/`dart` are routine project CLIs seen frequently in this project's transcripts",
+      "**routine under this repo prefix**: routine use of `make`, `flutter`, `dart`, `gofmt` within /Users/me/code/personal-assistant is expected day-to-day activity"
     ]
   },
   "tui": "fullscreen"

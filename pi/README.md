@@ -138,9 +138,6 @@ Written here:
   implementation chunks, focused verification after each chunk, a persistent
   edit/test/debug loop until the check passes or an evidenced external blocker
   is reached, and a final broad verification plus diff review.
-- **`rtk-rewrite.ts`** — port of `claude/hooks/rtk-rewrite.sh`. Routes bash
-  commands through `rtk rewrite` for 60-90% less output. Worth more here than
-  under Claude Code: on the current 96K window, output reduction is turns.
 - **`format-on-edit.ts`** — port of `claude/hooks/format-on-edit.sh`. gofmt/dart
   format after every write/edit. Local models produce unformatted code far more
   often than cloud models, and `make verify` fails on it.
