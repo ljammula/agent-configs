@@ -8,7 +8,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FORCE="${1:-}"
 
-PORTABLE_SKILLS=(karpathy-guidelines local-search local-summarize pre-pr-review live-validation)
+PORTABLE_SKILLS=(local-search local-summarize pre-pr-review live-validation)
 # Pi-only global skills: no claude/skills or codex/skills counterpart exists,
 # so these aren't in PORTABLE_SKILLS (link_skills silently skips a name whose
 # source dir is missing, but calling them "portable" when they're not would
@@ -25,15 +25,10 @@ PI_ONLY_PORTABLE_SKILLS=(tdd diagnosing-bugs resolving-merge-conflicts grill)
 # canonical list this script un-links on upgrade from machines still holding
 # the old global symlinks.
 PI_STACK_SKILLS=(go-service python-service flutter-app typescript-service postgres-change kafka-processing temporal-go gcp-deploy)
-# karpathy-guidelines is in PORTABLE_SKILLS above for Claude/Codex, whose
-# Skill tool is the only enforcement mechanism they have for it. Pi has no
-# Skill tool -- karpathy-guardrail.ts's before_agent_start hook already
-# appends the guidance unconditionally every session instead -- so linking
-# the skill into ~/.pi/agent/skills/ as well is pure redundant tax: its
-# name+description get advertised for pi's own relevance-matching on top of
-# the guardrail's already-unconditional coverage, for guidance the session
-# already has. PI_PORTABLE_SKILLS is PORTABLE_SKILLS minus that one skill,
-# same pattern as PI_STACK_SKILLS's global-unlink list above.
+# karpathy-guidelines is linked for Codex only (its AGENTS.md loads it). Claude's
+# CLAUDE.md carries the same rules, so the Claude link is removed;
+# claude/skills/karpathy-guidelines stays as the learn concept's source. Pi gets them
+# from karpathy-guardrail.ts, so the skill is unlinked there too.
 PI_PORTABLE_SKILLS=(local-search local-summarize docs-verify pre-pr-review live-validation)
 # Claude-only global skills: agent-brief (Copilot has its own adapted copy),
 # model-routing, handoff, and codex-review (it drives the Codex CLI).
@@ -110,7 +105,7 @@ link "$REPO_ROOT/claude/hooks/format-on-edit.sh" "$HOME/.claude/hooks/format-on-
 link "$REPO_ROOT/claude/hooks/bash-guard.sh" "$HOME/.claude/hooks/bash-guard.sh"
 link "$REPO_ROOT/claude/hooks/complexity-on-edit.sh" "$HOME/.claude/hooks/complexity-on-edit.sh"
 link "$REPO_ROOT/claude/hooks/usage-check.sh" "$HOME/.claude/hooks/usage-check.sh"
-unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}"
+unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}" karpathy-guidelines
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" "${PORTABLE_SKILLS[@]}" "${CLAUDE_ONLY_SKILLS[@]}"
 unlink_legacy_core_skill "$HOME/.claude/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
 unlink_legacy_core_skill "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills/wiring-verify"
@@ -121,7 +116,7 @@ unlink_legacy_core_skill "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/ski
 link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 link "$REPO_ROOT/codex/RTK.md" "$HOME/.codex/RTK.md"
 unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}"
-link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" "${PORTABLE_SKILLS[@]}"
+link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" "${PORTABLE_SKILLS[@]}" karpathy-guidelines
 unlink_legacy_core_skill "$HOME/.codex/skills/before-done" "$REPO_ROOT/codex/skills/before-done"
 unlink_legacy_core_skill "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.codex/skills/before-done"
