@@ -213,29 +213,30 @@ new and changed code:
 
 ## Agents, models and sessions
 
-- Work in the main session by default. Use subagents only when I ask, for
-  implementation from a decided brief or a review that `model-routing` sends
-  to a subagent (small changes stay in the main session), for independent work
-  that clearly runs in parallel, or for the one consult under "Autonomy".
-- Model and reviewer choice: the `model-routing` and `agent-brief` skills
-  decide. Load `agent-brief` before any subagent call, and `model-routing`
-  before delegating implementation or review, or triaging a long log. The session-start line says whether conserve mode is on. Any
-  consult or review brief asks for capped output and passes the diff, not
-  "read the repo".
+- Work in the main session by default; small changes stay there. Use a
+  subagent when I ask, for work the routing below delegates, for independent
+  work that clearly runs in parallel, or for the one consult under "Autonomy".
+- Routing by weekly usage (the SessionStart line; `model-routing` holds the same
+  table and the scripts; change both together):
+  - Implementation from a decided brief: Sonnet subagent at 80% or less,
+    Codex above 80%. If Codex is unavailable: Sonnet below 84%; at 84% or more
+    (conserve mode) stop and tell me.
+  - Trust-boundary or correctness-critical review (credentials, sandbox,
+    gates, merges), any size: the main session, at any usage.
+  - Routine review, any size: Sonnet subagent at 80% or less; `codex-review`
+    above 80% (`claude-review` if Codex is unavailable).
+  - Long log triage: grep for the failure, read only the matching ranges.
+  - Never a local model for code edits. The local Qwen model (`:8080`) is
+    paused: not for review, log triage or `local-summarize` until I turn it
+    back on.
+- Load `agent-brief` before any subagent call. Any consult or review brief asks
+  for capped output and passes the diff, not "read the repo".
 - For a small mechanical follow-up to a headless run, start a fresh session
   with a self-contained prompt instead of resuming the long one.
-
-## Local execution harness
-
-When implementation is delegated (see "Agents, models and sessions"), it goes
-to a Sonnet subagent while weekly usage is at most 80%, and to Codex above that (`model-routing`); never use a
-local model for code edits.
-
-The local Qwen model (`:8080`) is paused: don't use it for review, log triage
-or `local-summarize` until I turn it back on. SearXNG (`:8888`, `local-search`)
-stays in use; it resolves through `AI_STACK_HOST` (default in `~/.zshenv`:
-`<studio-host>`, the Tailscale MagicDNS name; `<studio-host>.lan` only if
-Tailscale is down, never a raw IP). Routes: `~/code/agent-configs/local-ai-stack.md`.
+- SearXNG (`:8888`, `local-search`) stays in use; it resolves through
+  `AI_STACK_HOST` (default in `~/.zshenv`: `<studio-host>`, the Tailscale
+  MagicDNS name; `<studio-host>.lan` only if Tailscale is down, never a raw
+  IP). Routes: `~/code/agent-configs/local-ai-stack.md`.
 
 ## Third-party skills
 
@@ -259,8 +260,9 @@ questions and may start the project's app.
 
 ## Parallel agent worktrees
 
-After a worktree's branch merges (`git merge-base --is-ancestor <branch> main`),
-remove it: `git worktree remove <path>`, then `git branch -d <branch>` (13
+After a worktree's PR is merged (`gh pr view <n> --json state` shows `MERGED`),
+remove it: `git worktree remove <path>`, then `git branch -D <branch>`; squash
+merges never make the branch an ancestor of main, so `-d` refuses (13
 unpruned worktrees once held 1.4GB in `personal-assistant`).
 
 @RTK.md
