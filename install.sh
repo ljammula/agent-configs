@@ -209,6 +209,13 @@ install_claude_mods() {
     echo "skipped Claude mods: marketplace agent-configs has source '$source', not this folder; remove it first"
     return
   fi
+  # A fresh machine: sync the marketplace the linked settings declare, which keeps
+  # its ~ path; `marketplace add` would write this machine's absolute path there.
+  if [[ -z "$entry" ]]; then
+    CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1 MODEL_ROUTING_USAGE_CHECK=1 perl -e 'alarm shift; exec @ARGV' 120 \
+      claude --setting-sources user -p /usage </dev/null >/dev/null 2>&1 || true
+    entry="$(claude plugin marketplace list --json | jq -c '.[] | select(.name == "agent-configs")' || true)"
+  fi
   # Compare resolved paths, so a trailing slash or a linked ~/code is not a move.
   # Removing the marketplace uninstalls its plugins, so do it only on a real move.
   here="$(cd "$REPO_ROOT" && pwd -P)"
