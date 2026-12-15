@@ -187,7 +187,7 @@ See [pi/README.md](pi/README.md) for details.
 | `local-search`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
 | `local-summarize` | Codex (paused for Claude while the local Qwen model is off) | `codex/skills/` |
 | `karpathy-guidelines` | Codex | `codex/skills/`; `claude/skills/karpathy-guidelines` is the stamped source of the `learn/` concept, not linked (Claude's CLAUDE.md covers these rules) |
-| `agent-brief`, `model-routing`, `reverse-engineer-anything`, `handoff`, `codex-review` | Claude | `claude/skills/` |
+| `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `handoff`, `codex-review` | Claude | `claude/skills/` |
 | `before-done` | Claude, Codex, pi | installed from `pi/skills/before-done` (links into `~/code/pi-harness-hardening`); `claude/skills/before-done` is the stamped source of the `learn/` concept |
 | `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `codex/skills/` |
 

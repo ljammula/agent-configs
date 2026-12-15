@@ -15,12 +15,12 @@ reset, Thursday at 5 PM America/Chicago.
 | Job | First | Fallback | Billed to |
 |---|---|---|---|
 | Implementation and fixes from a decided brief, weekly usage ≤ 80% | Sonnet subagent from an `agent-brief` | Codex (`codex-implement`) | Subscription |
-| Implementation and fixes from a decided brief, weekly usage > 80% | Codex (`codex-implement`) | Sonnet subagent from an `agent-brief` | Codex plan |
-| Review of a diff, weekly usage ≤ 80% | Sonnet review subagent | `codex-review` | Subscription |
-| Review of a diff, weekly usage > 80% | `codex-review` | `claude-review` | Codex, then API credits |
+| Implementation and fixes from a decided brief, weekly usage > 80% | Codex (`codex-implement`) | Sonnet subagent from an `agent-brief` (below 84% only; in conserve mode stop and tell the user) | Codex plan |
+| Review of a routine diff, weekly usage ≤ 80% | Sonnet review subagent | `codex-review` | Subscription |
+| Review of a routine diff, weekly usage > 80% | `codex-review` | `claude-review` | Codex, then API credits |
 | Long test/e2e/integration log triage | grep for the failure, then read only the matching ranges | — | Free |
 | Quick factual lookups | SearXNG (`local-search`) | WebSearch | Free |
-| Workflow determinism, trust-boundary verdicts, design, triage of findings, merges | Main session | — | Subscription |
+| Workflow determinism, trust-boundary reviews and verdicts, design, triage of findings, merges | Main session | — | Subscription |
 
 ## Claude models within the subscription
 

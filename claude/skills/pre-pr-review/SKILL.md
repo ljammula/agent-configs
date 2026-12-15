@@ -73,10 +73,11 @@ drive another round.
 
 - **One round by default.** Run a second only when round 1 found correctness
   bugs; re-check the fixes in it. **Two rounds maximum**, stated to the
-  reviewer up front. Merge after round 2; anything later becomes a follow-up
-  item.
+  reviewer up front. After round 2 the PR is ready: merge it if the user asked for or granted
+  the merge, otherwise report it ready. Anything later becomes a follow-up item.
 - Follow `model-routing` for who reviews the change and which fallback to use.
-- When Codex is live, put this in the PR body: "Review budget — Round 1 of 2.
+- When the Codex GitHub App reviews the repo (not the `codex-review` skill,
+  which runs once per change), put this in the PR body: "Review budget — Round 1 of 2.
   Two rounds maximum; nothing is triaged into a third. Report every real,
   high-confidence finding now — correctness, integration seams with existing
   flows, and adversarial cases — not just the top one." After fixes,

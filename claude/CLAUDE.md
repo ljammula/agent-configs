@@ -64,7 +64,8 @@ before pushing.
 - Decide routine choices yourself and report what you decided. For a hard
   judgement call (design trade-off, ambiguous requirement), decide and state
   the trade-off; one capped consult with a stronger model is allowed if one is
-  available. Don't stop to ask me.
+  available. Before coding, state the assumptions you are making. Don't stop
+  to ask me.
 - Ask me before anything irreversible or outward-facing: force-push, deleting
   branches (except a merged worktree branch, see "Parallel agent worktrees"),
   repos or data, merging, publishing, sending messages to people,
@@ -212,9 +213,10 @@ new and changed code:
 
 ## Agents, models and sessions
 
-- Work in the main session by default. Use subagents only when I ask, for a
-  review that must not be anchored on your own read, for independent work that
-  clearly runs in parallel, or for the one consult under "Autonomy".
+- Work in the main session by default. Use subagents only when I ask, for
+  implementation from a decided brief or a review that `model-routing` sends
+  to a subagent (small changes stay in the main session), for independent work
+  that clearly runs in parallel, or for the one consult under "Autonomy".
 - Model and reviewer choice: the `model-routing` and `agent-brief` skills
   decide. Load `agent-brief` before any subagent call, and `model-routing`
   before delegating implementation or review, or triaging a long log. The session-start line says whether conserve mode is on. Any
