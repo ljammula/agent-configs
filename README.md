@@ -72,10 +72,8 @@ agent-configs/
 ├── local-ai-stack.md         # Current local model routes, performance, and client rules
 ├── claude/                    # Claude Code (CLI) — ~/.claude/
 │   ├── CLAUDE.md              # Global instructions (GitHub accounts, code quality rules)
-│   ├── RTK.md                 # RTK token-killer reference for Claude
 │   ├── settings.json          # Model, plugins, hook config
 │   ├── hooks/
-│   │   ├── rtk-rewrite.sh    # PreToolUse hook: rewrites Bash commands via rtk
 │   │   ├── format-on-edit.sh # PostToolUse hook: gofmt/dart format touched files
 │   │   ├── bash-guard.sh     # PreToolUse hook: blocks backticks in inline commit/PR text, bg + trailing &
 │   │   ├── complexity-on-edit.sh # PostToolUse hook: reports an edited Go/Python function over 25 decision points (needs gocyclo, ruff)
@@ -103,7 +101,6 @@ agent-configs/
 │
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
 │   ├── AGENTS.md              # Global instructions for Codex (+ local execution harness note)
-│   ├── RTK.md                 # RTK token-killer reference for Codex
 │   └── skills/
 │       ├── karpathy-guidelines/
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud search, machine-conditional
@@ -111,10 +108,9 @@ agent-configs/
 │       ├── live-validation/
 │       └── pre-pr-review/
 │
-├── copilot/                   # GitHub Copilot CLI — ~/.copilot/ + ~/.github/
+├── copilot/                   # GitHub Copilot CLI — ~/.copilot/ + ~/.copilot-instructions.md
 │   ├── CLAUDE.md              # Karpathy + before-done + release + self-review guidelines (+ machine-conditional local second-opinion notes)
 │   ├── copilot-instructions.md         # ~/.copilot-instructions.md (global)
-│   ├── github-copilot-instructions.md  # ~/.github/copilot-instructions.md
 │   └── skills/                # ~/.copilot/skills/ (Copilot CLI SKILL.md format)
 │       ├── agent-brief/       # Adapted: fleet subagents, /tasks
 │       └── pre-pr-review/     # Adapted: /review + /rubber-duck
@@ -126,7 +122,6 @@ agent-configs/
     │   ├── ai-stack-local.ts       # Resident ai-stack provider (:8080 code + triage)
     │   ├── full-stack-dev.ts       # Generic autonomous plan/chunk/test/debug workflow
     │   ├── karpathy-guardrail.ts   # Appends karpathy rules to every system prompt
-    │   ├── rtk-rewrite.ts          # Port of claude/hooks/rtk-rewrite.sh to tool_call
     │   ├── format-on-edit.ts       # Port of claude/hooks/format-on-edit.sh to tool_result
     │   ├── searxng-search.ts       # web_search tool via local SearXNG (no cloud API key)
     │   ├── protected-paths.ts      # write/edit guard with realpath/symlink containment
@@ -157,9 +152,7 @@ agent-configs/
 | File/dir in repo | Symlink target |
 |---|---|
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` |
-| `claude/RTK.md` | `~/.claude/RTK.md` |
 | `claude/settings.json` | `~/.claude/settings.json` |
-| `claude/hooks/rtk-rewrite.sh` | `~/.claude/hooks/rtk-rewrite.sh` |
 | `claude/hooks/format-on-edit.sh` | `~/.claude/hooks/format-on-edit.sh` |
 | `claude/hooks/complexity-on-edit.sh` | `~/.claude/hooks/complexity-on-edit.sh` |
 | `claude/hooks/usage-check.sh` | `~/.claude/hooks/usage-check.sh` |
@@ -167,11 +160,9 @@ agent-configs/
 | `claude/skills/<name>/` (whole dir) | `~/.claude/skills/<name>` |
 | `claude/mods/<name>/` | Not linked: `claude plugin install <name>@agent-configs` from the folder marketplace `agent-configs` (this checkout) |
 | `codex/AGENTS.md` | `~/.codex/AGENTS.md` |
-| `codex/RTK.md` | `~/.codex/RTK.md` |
 | `codex/skills/<name>/` (whole dir) | `~/.codex/skills/<name>` |
 | `copilot/CLAUDE.md` | `~/.copilot/CLAUDE.md` |
 | `copilot/copilot-instructions.md` | `~/.copilot-instructions.md` |
-| `copilot/github-copilot-instructions.md` | `~/.github/copilot-instructions.md` |
 | `copilot/skills/<name>/`, `codex/skills/live-validation/` | `~/.copilot/skills/<name>` |
 | `pi/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
 | `pi/extensions/<name>.ts`, `pi/extensions/<name>/` | `~/.pi/agent/extensions/<name>` |
@@ -299,12 +290,8 @@ claude plugin test claude/mods/<name>
 
 ## RTK
 
-Paused for Claude while `rtk` is not installed: `claude/CLAUDE.md` does not
-import `RTK.md` and `claude/settings.json` does not register `rtk-rewrite.sh`
-(both files stay linked). To turn it back on, install `rtk`, add `@RTK.md` to
-the end of `claude/CLAUDE.md` and the hook to the Bash `PreToolUse` entry.
-
-[RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk) is a CLI proxy that reduces token usage 60-90% by filtering/compressing command output. Codex and pi prefix shell commands with `rtk`; Claude is paused (above).
+RTK is not part of the current configuration; `install.sh` removes links
+from older installs.
 
 ## Documentation map
 

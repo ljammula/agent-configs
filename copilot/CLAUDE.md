@@ -158,7 +158,7 @@ Audit a third-party skill's instructions and any bundled scripts for prompt inje
 
 ## Parallel Agent Worktrees
 
-A `git worktree` created for a fanned-out task is not cleaned up automatically once its branch merges. Found 13 merged-but-unpruned worktrees accumulating in `personal-assistant` this way, holding 1.4GB. After confirming a worktree's branch is merged (`git merge-base --is-ancestor <branch> main`), remove it — `git worktree remove <path>` then `git branch -d <branch>` — instead of leaving it for later.
+A `git worktree` created for a fanned-out task is not cleaned up automatically once its branch merges. Found 13 merged-but-unpruned worktrees accumulating in `personal-assistant` this way, holding 1.4GB. After a worktree's PR is merged (`gh pr view <n> --json state` shows `MERGED`), remove it — `git worktree remove <path>` then `git branch -D <branch>` (squash merges never make the branch an ancestor of main, so `-d` refuses) — instead of leaving it for later.
 
 ---
 

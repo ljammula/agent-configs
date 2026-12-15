@@ -88,20 +88,20 @@ unlink_managed_skills() {
   done
 }
 
-unlink_legacy_core_skill() {
+unlink_stale_link() {
   local target="$1" legacy_source="$2"
   if [[ -L "$target" && "$(readlink "$target")" == "$legacy_source" ]]; then
     rm "$target"
-    echo "unlinked legacy core skill: $target"
+    echo "unlinked stale link: $target"
   fi
 }
 
 # Claude Code
 link "$REPO_ROOT/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-link "$REPO_ROOT/claude/RTK.md" "$HOME/.claude/RTK.md"
+unlink_stale_link "$HOME/.claude/RTK.md" "$REPO_ROOT/claude/RTK.md"
 link "$REPO_ROOT/claude/settings.json" "$HOME/.claude/settings.json"
 link "$REPO_ROOT/claude/agents/Explore.md" "$HOME/.claude/agents/Explore.md"
-link "$REPO_ROOT/claude/hooks/rtk-rewrite.sh" "$HOME/.claude/hooks/rtk-rewrite.sh"
+unlink_stale_link "$HOME/.claude/hooks/rtk-rewrite.sh" "$REPO_ROOT/claude/hooks/rtk-rewrite.sh"
 link "$REPO_ROOT/claude/hooks/format-on-edit.sh" "$HOME/.claude/hooks/format-on-edit.sh"
 link "$REPO_ROOT/claude/hooks/bash-guard.sh" "$HOME/.claude/hooks/bash-guard.sh"
 link "$REPO_ROOT/claude/hooks/complexity-on-edit.sh" "$HOME/.claude/hooks/complexity-on-edit.sh"
@@ -110,20 +110,20 @@ link "$REPO_ROOT/claude/hooks/agent-needs-model.sh" "$HOME/.claude/hooks/agent-n
 unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}" karpathy-guidelines local-summarize
 # local-summarize is paused for Claude while the local Qwen model is off.
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" local-search pre-pr-review live-validation "${CLAUDE_ONLY_SKILLS[@]}"
-unlink_legacy_core_skill "$HOME/.claude/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
-unlink_legacy_core_skill "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills/wiring-verify"
+unlink_stale_link "$HOME/.claude/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
+unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills/wiring-verify"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.claude/skills/before-done"
-unlink_legacy_core_skill "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
+unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Codex
 link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
-link "$REPO_ROOT/codex/RTK.md" "$HOME/.codex/RTK.md"
+unlink_stale_link "$HOME/.codex/RTK.md" "$REPO_ROOT/codex/RTK.md"
 unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}"
 link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" "${PORTABLE_SKILLS[@]}" karpathy-guidelines
-unlink_legacy_core_skill "$HOME/.codex/skills/before-done" "$REPO_ROOT/codex/skills/before-done"
-unlink_legacy_core_skill "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
+unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/codex/skills/before-done"
+unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.codex/skills/before-done"
-unlink_legacy_core_skill "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
+unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Pi (skills auto-discover from ~/.pi/agent/skills/<name>/SKILL.md; extensions
 # from ~/.pi/agent/extensions/<name>.ts or <name>/index.ts load unconditionally
@@ -140,6 +140,7 @@ unlink_managed_skills "$HOME/.pi/agent/skills" "$REPO_ROOT/pi/skills" "${PROJECT
 link_skills "$REPO_ROOT/pi/skills" "$HOME/.pi/agent/skills" "${PI_PORTABLE_SKILLS[@]}" "${PI_ONLY_PORTABLE_SKILLS[@]}"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.pi/agent/skills/before-done"
 link "$REPO_ROOT/pi/skills/wiring-verify" "$HOME/.pi/agent/skills/wiring-verify"
+unlink_stale_link "$HOME/.pi/agent/extensions/rtk-rewrite.ts" "$REPO_ROOT/pi/extensions/rtk-rewrite.ts"
 for f in "$REPO_ROOT"/pi/extensions/*.ts; do
   name="$(basename "$f")"
   if [[ " ${DISABLED_PI_EXTENSIONS[*]} " == *" $name "* ]]; then
@@ -164,7 +165,7 @@ done
 # Copilot
 link "$REPO_ROOT/copilot/CLAUDE.md" "$HOME/.copilot/CLAUDE.md"
 link "$REPO_ROOT/copilot/copilot-instructions.md" "$HOME/.copilot-instructions.md"
-link "$REPO_ROOT/copilot/github-copilot-instructions.md" "$HOME/.github/copilot-instructions.md"
+unlink_stale_link "$HOME/.github/copilot-instructions.md" "$REPO_ROOT/copilot/github-copilot-instructions.md"
 # Copilot CLI reads ~/.copilot/skills/<name>/SKILL.md. pre-pr-review and
 # agent-brief are adapted to Copilot's own commands (/review, /rubber-duck,
 # fleet subagents); live-validation reuses the agent-neutral Codex copy

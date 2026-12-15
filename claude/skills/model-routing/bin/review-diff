@@ -29,11 +29,7 @@ while IFS= read -r -d '' file; do
   elif [[ -f $path ]] && ! grep -Iq . "$path"; then
     printf '\n\nskipped: %s (binary)\n' "$file" >> "$tmp"
   else
-    if command -v rtk >/dev/null 2>&1; then
-      rtk proxy git -C "$worktree" diff --no-ext-diff "$base" -- "$file" >> "$tmp"
-    else
-      git -C "$worktree" diff --no-ext-diff "$base" -- "$file" >> "$tmp"
-    fi
+    git -C "$worktree" diff --no-ext-diff "$base" -- "$file" >> "$tmp"
   fi
 done < <(git -C "$worktree" diff --name-only -z "$base")
 
