@@ -226,19 +226,14 @@ new and changed code:
 ## Local execution harness
 
 When implementation is delegated (see "Agents, models and sessions"), it goes
-to a Sonnet subagent while weekly usage is at most 80%, and to Codex above that (`model-routing`); never use the
-local model for code edits. The Aider benchmark found local code edits cost more Anthropic
-tokens and ran 5-10x slower (`~/code/local-model-bench/STATUS.md`).
+to a Sonnet subagent while weekly usage is at most 80%, and to Codex above that (`model-routing`); never use a
+local model for code edits.
 
-The read-only local services are worth using: code review and log triage
-(`:8080`) and SearXNG (`:8888`), used by `before-done`/
-`local-summarize`/`local-search`. They resolve through `AI_STACK_HOST`
-(default in `~/.zshenv`: `<studio-host>`, the Tailscale MagicDNS name; FQDN
-`<studio-host>.<tailnet>.ts.net` where Tailscale isn't the active resolver;
-`<studio-host>.lan` only if Tailscale is down, never a raw IP). Discover the
-model id from `/v1/models`; never hardcode it. The `:8080` model is
-single-instance: one long-running job against it at a time, across projects and
-parallel subagents. Routes and performance: `~/code/agent-configs/local-ai-stack.md`.
+The local Qwen model (`:8080`) is paused: don't use it for review, log triage
+or `local-summarize` until I turn it back on. SearXNG (`:8888`, `local-search`)
+stays in use; it resolves through `AI_STACK_HOST` (default in `~/.zshenv`:
+`<studio-host>`, the Tailscale MagicDNS name; `<studio-host>.lan` only if
+Tailscale is down, never a raw IP). Routes: `~/code/agent-configs/local-ai-stack.md`.
 
 ## Third-party skills
 
