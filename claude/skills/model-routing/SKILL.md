@@ -29,7 +29,7 @@ Defaults in `claude/settings.json` and `claude/agents/`:
 | Where | Model | Set by |
 |---|---|---|
 | Main session | Opus (no `model` set; `opusplan` would mean Sonnet outside plan mode, which bypass-mode sessions rarely enter) | — |
-| Subagents without a model of their own | Sonnet | `env.CLAUDE_CODE_SUBAGENT_MODEL` |
+| Subagents | Named on every Agent call: a PreToolUse hook refuses an omission, except `Explore` (Haiku) and `fork` (the parent's model); the env value is Sonnet for any path the hook does not cover | `~/.claude/hooks/agent-needs-model.sh`, `env.CLAUDE_CODE_SUBAGENT_MODEL` |
 | `Explore` searches | Haiku | `claude/agents/Explore.md` (replaces the built-in) |
 
 - Switch the main session with `/model`: Sonnet for status checks, PR chores and

@@ -21,7 +21,7 @@ export const segments = (command: string): string[] =>
 export function verdict(parts: readonly string[]): string | undefined {
   for (const part of parts) {
     if (GIT_COMMIT.test(part) && MESSAGE_FLAG.test(part)) {
-      return 'Write the commit message to a file with the Write tool and run `git commit -F <file>`; inline -m text gets corrupted by command substitution and the RTK hook.'
+      return 'Write the commit message to a file with the Write tool and run `git commit -F <file>`; inline -m text gets corrupted by command substitution.'
     }
     if (GH_BODY_CMD.test(part) && BODY_FLAG.test(part)) {
       return 'Write the body to a file with the Write tool and pass `--body-file <file>` instead of --body/-b.'

@@ -24,9 +24,8 @@ Commit using the global git config (ljammula). Do NOT add a `Co-Authored-By: Cla
 
 Write commit messages and PR/review bodies to a file with the Write tool and pass
 `git commit -F <file>` / `gh ... --body-file <file>`. Inline `-m "..."` runs
-backtick spans as command substitution (the `bash-guard` hook blocks it), and the
-RTK hook rewrites `grep`/`sed` pipelines into match summaries, so text built with
-them gets corrupted. Read every commit message back (`git log -1 --format=%B`)
+backtick spans as command substitution (the `bash-guard` hook blocks it), so
+the text gets corrupted. Read every commit message back (`git log -1 --format=%B`)
 before pushing.
 
 ## Communication
@@ -253,10 +252,17 @@ activity, but `SKILL.md` becomes part of the assistant's system context
 the moment it's installed, so it gets audited like any other supply-chain
 dependency, not skipped because the repo looks credible.
 
-Vetted third-party skills: `reverse-engineer-anything` and `hallmark`
+Vetted third-party skills: `reverse-engineer-anything`, `hallmark`,
+`grill-with-docs`, `grilling` and `domain-modeling`
 (`claude/skills/<name>/UPSTREAM.md`). Use `hallmark` in a subagent or a
 non-interactive run only when the task names it: it opens with four
-questions and may start the project's app.
+questions and may start the project's app. When I start `/grill-with-docs`,
+its rounds of questions, fact-finding subagents and `GLOSSARY.md` and
+`docs/adr/` files are what I asked for. When I ask to be grilled, run
+`grilling` only: questions and fact-finding subagents, no files. In conserve
+mode, do that fact-finding in the main session instead of subagents. Otherwise use
+`domain-modeling` only when I ask for a glossary or an ADR; never create those
+files on your own.
 
 ## Parallel agent worktrees
 
@@ -265,4 +271,3 @@ remove it: `git worktree remove <path>`, then `git branch -D <branch>`; squash
 merges never make the branch an ancestor of main, so `-d` refuses (13
 unpruned worktrees once held 1.4GB in `personal-assistant`).
 
-@RTK.md

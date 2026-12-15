@@ -33,7 +33,7 @@ else:
 output = re.sub(r"\x1b\][^\x07]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]", "", output)
 
 match = re.search(
-    r"Current week \(all models\):\s*(\d+)% used\s*[·|]\s*resets\s*([^\r\n]+)",
+    r"Current week \(all models\):\s*(\d+)% used[^\r\n]*?[·|]\s*resets\s*([^\r\n]+)",
     output,
 )
 if returncode != 0 or not match:

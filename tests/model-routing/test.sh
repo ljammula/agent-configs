@@ -23,6 +23,8 @@ sed 's/Current week (all models): 85%/Current week (all models): 83%/' \
 expect_usage "$tmp/usage-low.txt" 'weekly 83% used, resets Nov 12 at 5pm (America/Chicago); conserve mode OFF'
 printf 'Current week (all models): \033[31m84%%\033[0m used · resets soon\n' > "$tmp/usage-ansi.txt"
 expect_usage "$tmp/usage-ansi.txt" 'weekly 84% used'
+printf 'Current week (all models): 30%% used · day 5 of 7 · resets Dec 17 at 5pm (America/Chicago)\n' > "$tmp/usage-day.txt"
+expect_usage "$tmp/usage-day.txt" 'weekly 30% used, resets Dec 17 at 5pm (America/Chicago); conserve mode OFF'
 printf 'not usage output\n' > "$tmp/usage-invalid.txt"
 expect_usage "$tmp/usage-invalid.txt" 'usage unknown'
 
