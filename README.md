@@ -88,6 +88,9 @@ agent-configs/
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
 │       ├── before-done/       # Source of the learn concept; the installed copy is pi/skills/before-done
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
+│       ├── domain-modeling/   # Vendored from mattpocock/skills: GLOSSARY.md and ADRs, called by grill-with-docs
+│       ├── grill-with-docs/   # Vendored from mattpocock/skills: /grill-with-docs interview that writes the glossary and ADRs
+│       ├── grilling/          # Vendored from mattpocock/skills: the interview, a round of questions at a time
 │       ├── hallmark/          # Vendored from nutlope/hallmark: design skill for new pages, sloplint (see UPSTREAM.md)
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
 │       ├── karpathy-guidelines/ # Source of the learn concept; not linked for Claude (CLAUDE.md covers the rules)
@@ -160,6 +163,7 @@ agent-configs/
 | `claude/hooks/format-on-edit.sh` | `~/.claude/hooks/format-on-edit.sh` |
 | `claude/hooks/complexity-on-edit.sh` | `~/.claude/hooks/complexity-on-edit.sh` |
 | `claude/hooks/usage-check.sh` | `~/.claude/hooks/usage-check.sh` |
+| `claude/hooks/agent-needs-model.sh` | `~/.claude/hooks/agent-needs-model.sh` |
 | `claude/skills/<name>/` (whole dir) | `~/.claude/skills/<name>` |
 | `claude/mods/<name>/` | Not linked: `claude plugin install <name>@agent-configs` from the folder marketplace `agent-configs` (this checkout) |
 | `codex/AGENTS.md` | `~/.codex/AGENTS.md` |
@@ -187,13 +191,15 @@ See [pi/README.md](pi/README.md) for details.
 | `local-search`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
 | `local-summarize` | Codex (paused for Claude while the local Qwen model is off) | `codex/skills/` |
 | `karpathy-guidelines` | Codex | `codex/skills/`; `claude/skills/karpathy-guidelines` is the stamped source of the `learn/` concept, not linked (Claude's CLAUDE.md covers these rules) |
-| `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `handoff`, `codex-review` | Claude | `claude/skills/` |
+| `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`, `handoff`, `codex-review` | Claude | `claude/skills/` |
 | `before-done` | Claude, Codex, pi | installed from `pi/skills/before-done` (links into `~/code/pi-harness-hardening`); `claude/skills/before-done` is the stamped source of the `learn/` concept |
 | `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `codex/skills/` |
 
-Spec-driven-development skills (`to-spec`, `to-tickets`, `implement` and the
-rest) come from the `mattpocock-skills@claude-plugins-official` plugin, not
-from this repo; do not vendor a copy here.
+Of mattpocock/skills, only `grill-with-docs` and the two skills it calls
+(`grilling`, `domain-modeling`) are vendored here (see each UPSTREAM.md). The
+`mattpocock-skills@claude-plugins-official` plugin is off: its other skills
+(`tdd`, `implement`, `to-spec`, `code-review`, `handoff` and more) overlap
+this repo's skills and CLAUDE.md.
 
 `install.sh` unlinks `RETIRED_SKILLS` (removed from this repo) from machines
 that still hold their links. A skill that depends on one app's architecture,
@@ -293,7 +299,12 @@ claude plugin test claude/mods/<name>
 
 ## RTK
 
-[RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk) is a CLI proxy that reduces token usage 60-90% by filtering/compressing command output. All agents are configured to prefix shell commands with `rtk`.
+Paused for Claude while `rtk` is not installed: `claude/CLAUDE.md` does not
+import `RTK.md` and `claude/settings.json` does not register `rtk-rewrite.sh`
+(both files stay linked). To turn it back on, install `rtk`, add `@RTK.md` to
+the end of `claude/CLAUDE.md` and the hook to the Bash `PreToolUse` entry.
+
+[RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk) is a CLI proxy that reduces token usage 60-90% by filtering/compressing command output. Codex and pi prefix shell commands with `rtk`; Claude is paused (above).
 
 ## Documentation map
 

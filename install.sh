@@ -33,9 +33,10 @@ PI_PORTABLE_SKILLS=(local-search local-summarize docs-verify pre-pr-review live-
 # Claude-only global skills: agent-brief (Copilot has its own adapted copy),
 # model-routing, handoff, and codex-review (it drives the Codex CLI).
 # reverse-engineer-anything is vendored from morluto/rea and hallmark from
-# nutlope/hallmark (see each UPSTREAM.md); rea's MCP server is registered
+# nutlope/hallmark, and grill-with-docs, grilling and domain-modeling from
+# mattpocock/skills (see each UPSTREAM.md); rea's MCP server is registered
 # separately with `claude mcp add`.
-CLAUDE_ONLY_SKILLS=(agent-brief model-routing reverse-engineer-anything hallmark handoff codex-review)
+CLAUDE_ONLY_SKILLS=(agent-brief model-routing reverse-engineer-anything hallmark grill-with-docs grilling domain-modeling handoff codex-review)
 COPILOT_SKILLS=(pre-pr-review agent-brief)
 COPILOT_SHARED_SKILLS=(live-validation)
 # Skills removed from this repo (unused, or switched off). The install still
@@ -105,6 +106,7 @@ link "$REPO_ROOT/claude/hooks/format-on-edit.sh" "$HOME/.claude/hooks/format-on-
 link "$REPO_ROOT/claude/hooks/bash-guard.sh" "$HOME/.claude/hooks/bash-guard.sh"
 link "$REPO_ROOT/claude/hooks/complexity-on-edit.sh" "$HOME/.claude/hooks/complexity-on-edit.sh"
 link "$REPO_ROOT/claude/hooks/usage-check.sh" "$HOME/.claude/hooks/usage-check.sh"
+link "$REPO_ROOT/claude/hooks/agent-needs-model.sh" "$HOME/.claude/hooks/agent-needs-model.sh"
 unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}" karpathy-guidelines local-summarize
 # local-summarize is paused for Claude while the local Qwen model is off.
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" local-search pre-pr-review live-validation "${CLAUDE_ONLY_SKILLS[@]}"
