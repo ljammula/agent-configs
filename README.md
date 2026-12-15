@@ -90,7 +90,7 @@ agent-configs/
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
 │       ├── hallmark/          # Vendored from nutlope/hallmark: design skill for new pages, sloplint (see UPSTREAM.md)
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
-│       ├── karpathy-guidelines/ # Coding discipline: surgical changes, simplicity
+│       ├── karpathy-guidelines/ # Source of the learn concept; not linked for Claude (CLAUDE.md covers the rules)
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud WebSearch, machine-conditional
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
 │       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
@@ -184,7 +184,8 @@ See [pi/README.md](pi/README.md) for details.
 
 | Skill | Agents | Source |
 |---|---|---|
-| `karpathy-guidelines`, `local-search`, `local-summarize`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
+| `local-search`, `local-summarize`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
+| `karpathy-guidelines` | Codex | `codex/skills/`; `claude/skills/karpathy-guidelines` is the stamped source of the `learn/` concept, not linked (Claude's CLAUDE.md covers these rules) |
 | `agent-brief`, `model-routing`, `reverse-engineer-anything`, `handoff`, `codex-review` | Claude | `claude/skills/` |
 | `before-done` | Claude, Codex, pi | installed from `pi/skills/before-done` (links into `~/code/pi-harness-hardening`); `claude/skills/before-done` is the stamped source of the `learn/` concept |
 | `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `codex/skills/` |
@@ -221,7 +222,7 @@ table, next steps with commands), updates `STATUS.md` and the history file,
 and prints the start prompt.
 
 ### karpathy-guidelines
-Coding discipline rules: think before coding, simplicity first, surgical changes, goal-driven execution with verifiable success criteria.
+Coding discipline rules: think before coding, simplicity first, surgical changes, goal-driven execution with verifiable success criteria. Linked for Codex only.
 
 ### live-validation
 "Done" means a live end-to-end run passed: exit bars, oracles, dated records.
