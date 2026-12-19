@@ -1,17 +1,18 @@
 #!/bin/bash
-# Pipe a diff to the local ai-stack code model (port 8080, Qwen3.8 Flash-Next
-# served by Strata; see local-ai-stack.md) for an adversarial second
+# Pipe a diff to the local ai-stack code model (port 8080, Qwen3.8-27B --
+# served via the mtplx runtime as of 2026-08-21, previously a dedicated
+# 8-bit mlx-vlm instance; see local-ai-stack.md) for an adversarial second
 # opinion before commit/PR.
-# Output is evidence for Claude to triage, never an authoritative finding
-# list -- this model self-corrects mechanical mistakes but not logic bugs,
-# so it can *notice*
+# Output is evidence for
+# Claude to triage, never an authoritative finding list -- this model
+# self-corrects mechanical mistakes but not logic bugs, so it can *notice*
 # things (off-by-ones, missed null checks, an unhandled branch) without
 # being trusted to be right about them. Shared by before-done and
 # self-review; referenced from both by absolute path.
 set -euo pipefail
 
 # Host defaults to localhost but can point at a LAN-served stack via
-# AI_STACK_HOST (e.g. 192.0.2.10). MODEL_URL still wins if set outright.
+# AI_STACK_HOST (e.g. 192.168.1.79). MODEL_URL still wins if set outright.
 HOST="${AI_STACK_HOST:-127.0.0.1}"
 MODEL_URL="${MODEL_URL:-http://$HOST:8080/v1}"
 

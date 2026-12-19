@@ -2,38 +2,9 @@
 
 Agent instructions and skills used on this machine, organized by agent.
 
-**pi harness validation status** (what's adopted vs. not, and why): see
-[pi-harness-validation-status.md](pi-harness-validation-status.md).
-
-**Colleague-facing presentation** of the whole pi.dev harness project —
-headline results, extension status, open items, and links to individual
-deep-dive reports: [index.html](index.html), also live via GitHub Pages at
-https://ljammula.github.io/agent-configs/ (public, since this repo is
-public). Individual reports live under [`reports/`](reports/); the current
-one is [reports/qwen38-pi-harness-report.html](reports/qwen38-pi-harness-report.html).
-A dated [timeline.html](timeline.html) walks every milestone from the
-project's start through the current state, each with its result and a link
-to the underlying evidence.
-
-**Qwen3.8-27B thinking/temperature tuning (2026-08-17):** the local
-Qwen3.8 route was running with thinking disabled and undocumented greedy
-decoding; fixing both (plus a developer-role regression found along the
-way) flipped a replicated 0/4 result on a controlled task to a replicated
-4/4.
-Full research trail: [qwen38-agentic-coding-tuning-research.md](qwen38-agentic-coding-tuning-research.md).
-Narrative entry: [pi-harness-history.md](pi-harness-history.md).
-
-**Current-machine Pi audit (2026-08-03):** the hardening plan is implemented
-locally. Pi 0.83.0 now has a pinned TypeScript contract suite, current-diff
-quality gate, truthful reviewer configuration, project-scoped DayTrix overlay,
-stack routing, external-effect guard, symlink-safe path checks, versioned trace
-records, and a Docker containment profile. The same-model reviewer is disabled
-by default because it has not earned independent-review status. Docker is not
-installed on this host, so the containment profile is statically verified but
-its escape matrix remains unproven. See
-[pi-harness-validation-status.md](pi-harness-validation-status.md) for current
-status, [pi-harness-history.md](pi-harness-history.md) for the full dated
-investigation, and [`pi/evals/`](pi/evals/) for exact evidence.
+Research records from the pi.dev harness and local-model work (status, dated
+history, plans, reports and the GitHub Pages presentation) live under
+[`research/`](research/README.md). Nothing there is installed.
 
 The local inference routes used by the machine-conditional skills are recorded
 in [local-ai-stack.md](local-ai-stack.md), including current model ids, runtime
@@ -70,6 +41,7 @@ clobber machine-specific customizations.
 ```
 agent-configs/
 ├── local-ai-stack.md         # Current local model routes, performance, and client rules
+├── research/                  # pi harness and local-model research records (not installed)
 ├── claude/                    # Claude Code (CLI) — ~/.claude/
 │   ├── CLAUDE.md              # Global instructions (GitHub accounts, code quality rules)
 │   ├── settings.json          # Model, plugins, hook config
@@ -84,14 +56,14 @@ agent-configs/
 │   │   └── gh-account-guard/  # push/merge/PR create as ljammula, gh pr review as narsimha-j
 │   └── skills/
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
-│       ├── before-done/       # Source of the learn concept; the installed copy is pi/skills/before-done
+│       ├── before-done/       # Completion gate; linked for Claude and Codex (pi keeps its own)
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
 │       ├── domain-modeling/   # Vendored from mattpocock/skills: GLOSSARY.md and ADRs, called by grill-with-docs
 │       ├── grill-with-docs/   # Vendored from mattpocock/skills: /grill-with-docs interview that writes the glossary and ADRs
 │       ├── grilling/          # Vendored from mattpocock/skills: the interview, a round of questions at a time
 │       ├── hallmark/          # Vendored from nutlope/hallmark: design skill for new pages, sloplint (see UPSTREAM.md)
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
-│       ├── karpathy-guidelines/ # Source of the learn concept; not linked for Claude (CLAUDE.md covers the rules)
+│       ├── karpathy-guidelines/ # Linked for Codex only (CLAUDE.md covers the rules for Claude)
 │       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud WebSearch, machine-conditional
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
 │       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
@@ -102,11 +74,7 @@ agent-configs/
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
 │   ├── AGENTS.md              # Global instructions for Codex (+ local execution harness note)
 │   └── skills/
-│       ├── karpathy-guidelines/
-│       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud search, machine-conditional
-│       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
-│       ├── live-validation/
-│       └── pre-pr-review/
+│       └── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │
 ├── copilot/                   # GitHub Copilot CLI — ~/.copilot/ + ~/.copilot-instructions.md
 │   ├── CLAUDE.md              # Karpathy + before-done + release + self-review guidelines (+ machine-conditional local second-opinion notes)
@@ -160,10 +128,10 @@ agent-configs/
 | `claude/skills/<name>/` (whole dir) | `~/.claude/skills/<name>` |
 | `claude/mods/<name>/` | Not linked: `claude plugin install <name>@agent-configs` from the folder marketplace `agent-configs` (this checkout) |
 | `codex/AGENTS.md` | `~/.codex/AGENTS.md` |
-| `codex/skills/<name>/` (whole dir) | `~/.codex/skills/<name>` |
+| `codex/skills/local-summarize/`; `claude/skills/<name>/` for before-done, karpathy-guidelines and the shared skills | `~/.codex/skills/<name>` |
 | `copilot/CLAUDE.md` | `~/.copilot/CLAUDE.md` |
 | `copilot/copilot-instructions.md` | `~/.copilot-instructions.md` |
-| `copilot/skills/<name>/`, `codex/skills/live-validation/` | `~/.copilot/skills/<name>` |
+| `copilot/skills/<name>/`, `claude/skills/live-validation/` | `~/.copilot/skills/<name>` |
 | `pi/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
 | `pi/extensions/<name>.ts`, `pi/extensions/<name>/` | `~/.pi/agent/extensions/<name>` |
 | `pi/prompts/<name>.md` | `~/.pi/agent/prompts/<name>.md` |
@@ -179,12 +147,12 @@ See [pi/README.md](pi/README.md) for details.
 
 | Skill | Agents | Source |
 |---|---|---|
-| `local-search`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/`, `codex/skills/` (Codex copies are agent-neutral) |
+| `local-search`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/` (one agent-neutral copy, linked for both) |
 | `local-summarize` | Codex (paused for Claude while the local Qwen model is off) | `codex/skills/` |
-| `karpathy-guidelines` | Codex | `codex/skills/`; `claude/skills/karpathy-guidelines` is the stamped source of the `learn/` concept, not linked (Claude's CLAUDE.md covers these rules) |
+| `karpathy-guidelines` | Codex | `claude/skills/karpathy-guidelines`, also the source of the `learn/` concept; not linked for Claude (Claude's CLAUDE.md covers these rules) |
 | `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`, `handoff`, `codex-review` | Claude | `claude/skills/` |
-| `before-done` | Claude, Codex, pi | installed from `pi/skills/before-done` (links into `~/code/pi-harness-hardening`); `claude/skills/before-done` is the stamped source of the `learn/` concept |
-| `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `codex/skills/` |
+| `before-done` | Claude, Codex, pi | `claude/skills/before-done` for Claude and Codex (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source); pi keeps `pi/skills/before-done` |
+| `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `claude/skills/live-validation` |
 
 Of mattpocock/skills, only `grill-with-docs` and the two skills it calls
 (`grilling`, `domain-modeling`) are vendored here (see each UPSTREAM.md). The
@@ -292,54 +260,6 @@ claude plugin test claude/mods/<name>
 
 RTK is not part of the current configuration; `install.sh` removes links
 from older installs.
-
-## Documentation map
-
-Three kinds of `.md` file live in this repo, and they're not redundant with
-each other even where they cover the same extensions or the same runs --
-each answers a different question:
-
-- **Living status** — updated in place, always describes the current
-  state. [pi-harness-validation-status.md](pi-harness-validation-status.md)
-  (what's adopted vs. not, per extension, with real trial counts) and
-  [local-ai-stack.md](local-ai-stack.md) (current local model routes,
-  performance, client rules) are the two files to read for "is X actually
-  working right now."
-- **Plans** (`plans/*.md`, plus [pi/todo-app-hardening-plan.md](pi/todo-app-hardening-plan.md)) —
-  an implementation contract written before or during a body of work, each
-  carrying its own status line. Once a plan's status reads "implemented" or
-  "complete," treat the living-status doc above as the current source of
-  truth on whether it actually holds up, not the plan itself.
-- **Dated snapshots** — a record of a specific investigation, review, or
-  build run at the time it happened. Not append-only: several of these
-  carry an in-place "Historical snapshot"/correction banner pointing at
-  whichever living doc superseded their overall claims, but that doesn't
-  mean the body text below the banner is frozen -- some (e.g.
-  `history/claude-pi-quality-extensions-review-feedback.md`,
-  `history/pi-real-task-report-personal-budget-simplifier.md`) later received
-  their own in-place correction rounds when a specific finding turned out
-  to be wrong, same-day or after. Read the banner for current status, but
-  don't assume everything past it is untouched history.
-  [pi-harness-history.md](pi-harness-history.md) is the main dated
-  narrative (full investigation log, one entry per finding).
-  `history/` holds standalone dated snapshots kept for provenance (see
-  [history/README.md](history/README.md)):
-  [history/fable-review-all-customizations.md](history/fable-review-all-customizations.md)
-  and [history/claude-pi-quality-extensions-review-feedback.md](history/claude-pi-quality-extensions-review-feedback.md)
-  are independent-review passes from 2026-07-24;
-  [history/pi-real-task-report-daily-briefing-screen.md](history/pi-real-task-report-daily-briefing-screen.md)
-  and [history/pi-real-task-report-personal-budget-simplifier.md](history/pi-real-task-report-personal-budget-simplifier.md)
-  are transcript-sourced (not self-reported) observation reports from real
-  delegated builds.
-- **Presentations** — a standalone, non-technical writeup of a specific
-  finding, meant to be opened directly in a browser and shared, not read
-  as markdown. [pi-goal-gate-research.html](pi-goal-gate-research.html)
-  covers the three live `/goal` trials documented in `pi-harness-history.md`'s
-  `/goal` (`goal-gate.ts`) update entries.
-
-If a claim in a dated snapshot and the living status doc ever disagree,
-the living status doc wins -- it's the one that gets corrected when a
-belief turns out to be wrong.
 
 ## Learning hub export
 
