@@ -27,7 +27,7 @@ test("renderResult falls back to the raw result text for an unrecognized details
 	// through and returned `undefined` for this shape; tool-execution.js's
 	// success-path `renderContainer.addChild(component)` pushes that
 	// unguarded, crashing the next render. See
-	// pi-harness-validation-status.md for the full root-cause account,
+	// research/pi-harness-validation-status.md for the full root-cause account,
 	// including the live session log this reproduces.
 	const harness = new ExtensionHarness();
 	todo(harness.api);

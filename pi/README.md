@@ -264,7 +264,7 @@ Written here:
 - **`goal-gate.ts`** — **new; one live smoke trial found and fixed two real
   bugs (kickoff never ran under `-p`; a genuine pass kept getting rejected
   as unverified), both confirmed by the fix's own rerun -- see
-  `pi-harness-validation-status.md` for the full account. Not yet
+  `research/pi-harness-validation-status.md` for the full account. Not yet
   battery-tested on a larger, multi-round task.** A Claude-Code-
   style `/goal <condition>` command: registers a real slash command (not a
   prompt template) that sets a goal for the rest of this pi process and
@@ -335,7 +335,7 @@ Vendored from pi's `examples/extensions/`, with changes noted in each file:
   `dart/sequential-runner`. Its lifecycle now resets on
   `before_agent_start`, so each top-level interactive prompt gets a fresh
   deadline while retry/compaction `agent_start` events preserve evidence.
-  See the extension header and `pi-harness-validation-status.md` for the live
+  See the extension header and `research/pi-harness-validation-status.md` for the live
   incident/fix trail and accepted heuristic limits.
 - **`wall-clock-budget-nudge.ts`** — **new, low-risk, on by default.**
   Closes the specific gap that let the `progress-stall-guard.ts` run above

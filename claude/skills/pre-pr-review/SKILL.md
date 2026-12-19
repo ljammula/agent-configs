@@ -20,7 +20,8 @@ is in "Why" at the bottom.
    --level high`). Routine changes (wiring, tests, docs, deletions, UI): one
    mid-tier review agent (Claude: Sonnet) with a review brief (the checks to
    make, file:line and failure scenario per finding, a word cap), or a
-   medium-effort pass (`/code-review --level medium`). Give a reviewer agent the diff (or
+   medium-effort pass (Claude Code: `/code-review --level medium`; Codex: `codex
+   review` when budget allows). Give a reviewer agent the diff (or
    document) and the contract it must meet (spec, invariants, sources), never
    your own conclusion or reasoning: a reviewer handed the author's claim tends
    to confirm it. Fix every finding with a concrete failure scenario.

@@ -46,7 +46,7 @@ const CONTEXT_WINDOW = Number(process.env.AI_STACK_CONTEXT_WINDOW) || 171212;
 // 3.6 checkpoint's own "precise coding" preset, which happens to share the
 // same temperature. Chosen over the general thinking default for lower
 // variance on a coding-agent harness that also wants reproducible trial
-// comparisons. See qwen38-agentic-coding-tuning-research.md's "Effective
+// comparisons. See research/qwen38-agentic-coding-tuning-research.md's "Effective
 // temperature during all trials, resolved" and "Vendor-recommended sampling
 // parameters" sections for the full trace of how this was found. Carried
 // over unchanged onto the mtplx route -- not independently re-verified
@@ -104,13 +104,13 @@ export default function (pi: ExtensionAPI) {
         // field at all (every thinkingFormat branch in pi-ai's buildParams
         // is gated on model.reasoning) -- not an explicit "thinking off",
         // an unset one. Live-verified 2026-08-17 against the old 8-bit
-        // route on :8080 (see qwen38-agentic-coding-tuning-research.md
+        // route on :8080 (see research/qwen38-agentic-coding-tuning-research.md
         // "Step 1"): a bare request with no thinking fields returns null
         // reasoning_content (2 completion tokens); `enable_thinking`/
         // `reasoning_effort` sent top-level (compat.thinkingFormat "qwen")
         // returns a populated reasoning_content block (40 completion
         // tokens). The nested `chat_template_kwargs` shape (the one that
-        // worked for GLM on this same stack per pi-harness-history.md) was
+        // worked for GLM on this same stack per research/pi-harness-history.md) was
         // also tried live and did NOT trigger thinking on this route -- do
         // not switch to "chat-template"/"qwen-chat-template" without
         // re-verifying live. Carried over onto the mtplx route on the
@@ -181,7 +181,7 @@ export default function (pi: ExtensionAPI) {
         // well past the proxy's real rejection line, so compaction never
         // fired before a 400 context_length_budget_exceeded. See
         // local-model-bench/STATUS.md's 2026-08-07 entry for the failure
-        // this caused and pi-harness-validation-status.md's
+        // this caused and research/pi-harness-validation-status.md's
         // context-budget-awareness finding.
         contextWindow: CONTEXT_WINDOW,
         maxTokens: 16384,

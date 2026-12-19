@@ -1,13 +1,13 @@
 ---
 name: local-search
 description: >
-  Use a local SearXNG instance instead of cloud web search for trivial,
+  Use a local SearXNG instance instead of cloud web search (WebSearch in Claude Code) for trivial,
   low-stakes factual lookups (an API signature, an error message, a CLI
   flag, a package version/changelog). Only relevant on machines running
   the ai-stack SearXNG service (port 8888) -- check it's reachable before
   using this skill. Trigger whenever you're about to reach for cloud search
   for a quick factual check rather than deep or time-sensitive research,
-  and the query doesn't need full page rendering.
+  and the query doesn't need full page rendering (WebFetch-style).
 ---
 
 # Local Search

@@ -20,7 +20,7 @@ each answers a different question:
 - **Living status** — updated in place, always describes the current
   state. [pi-harness-validation-status.md](pi-harness-validation-status.md)
   (what's adopted vs. not, per extension, with real trial counts) and
-  [local-ai-stack.md](../local-ai-stack.md) (current local model routes,
+  `local-ai-stack.md` at the repo root (current local model routes,
   performance, client rules) are the two files to read for "is X actually
   working right now."
 - **Plans** (`plans/*.md`, plus [pi/todo-app-hardening-plan.md](../pi/todo-app-hardening-plan.md)) —

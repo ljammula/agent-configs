@@ -1156,7 +1156,7 @@ test("the cycle intercept fires again in a second stall episode after a source e
 // Regression/feature test: the intercept text now names the actual masking
 // mechanism (from lib/verification.ts's explainVerificationMasking) when
 // the trigger was a maskable exit-0 pipeline, instead of only the generic
-// "produced the same result N times" wording. See pi-harness-history.md's
+// "produced the same result N times" wording. See research/pi-harness-history.md's
 // "quality-gate reason in stall intercept" entry.
 test("the intercept action names the masking mechanism when the trigger was a maskable pipe", async () => {
 	process.env.PI_STALL_GUARD_INTERCEPT = "1";

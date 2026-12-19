@@ -2,7 +2,7 @@
  * Reviewer reliability battery.
  *
  * Reproduces the 15-trial planted-bug / 9-trial false-positive-control run
- * recorded in pi-harness-validation-status.md for 2026-08-05, which until now
+ * recorded in research/pi-harness-validation-status.md for 2026-08-05, which until now
  * existed only as an ad-hoc invocation. It drives the real `requestReview()`
  * path against the configured live reviewer route, so it exercises prompt,
  * transport, and verdict parsing together -- the unit tests in

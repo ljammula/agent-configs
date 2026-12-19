@@ -161,7 +161,7 @@ model for every judgment step: `/spec-plan` (draft spec + tickets) → a
 human checkpoint (spec freeze, never skippable) → `/contract-plan`
 (contract + acceptance suite) → another checkpoint → `ticket_runner.py`'s
 build loop → halt/rescue handling → a verdict report. See
-`plans/goal-pilot-skill-plan-2026-08-21.md` for the full design and its
+`research/plans/goal-pilot-skill-plan-2026-08-21.md` for the full design and its
 reasoning; summary here is deliberately thin so the two don't drift.
 
 ```bash
