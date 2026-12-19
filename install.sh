@@ -8,9 +8,11 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FORCE="${1:-}"
 
-PORTABLE_SKILLS=(local-search local-summarize pre-pr-review live-validation)
+# One copy each in claude/skills, linked for Claude, Codex and (live-validation)
+# Copilot. Codex keeps only local-summarize in codex/skills.
+SHARED_SKILLS=(local-search pre-pr-review live-validation)
 # Pi-only global skills: no claude/skills or codex/skills counterpart exists,
-# so these aren't in PORTABLE_SKILLS (link_skills silently skips a name whose
+# so these aren't in SHARED_SKILLS (link_skills silently skips a name whose
 # source dir is missing, but calling them "portable" when they're not would
 # be misleading). Adapted from https://github.com/mattpocock/skills for pi's
 # single-agent, no-subagent, small-context constraints -- see
@@ -19,16 +21,16 @@ PORTABLE_SKILLS=(local-search local-summarize pre-pr-review live-validation)
 PI_ONLY_PORTABLE_SKILLS=(tdd diagnosing-bugs resolving-merge-conflicts grill)
 # PI_STACK_SKILLS is intentionally gone as a global link list: these used to
 # ship into every session's system prompt regardless of repo (~1,790 of the
-# harness's measured ~7,036-token startup tax, pi-harness-validation-status.md).
+# harness's measured ~7,036-token startup tax, research/pi-harness-validation-status.md).
 # stack-skill-overlay.ts now loads only the ones a repo's own evidence
 # matches, same pattern as PROJECT_SKILLS below. The names stay here as the
 # canonical list this script un-links on upgrade from machines still holding
 # the old global symlinks.
 PI_STACK_SKILLS=(go-service python-service flutter-app typescript-service postgres-change kafka-processing temporal-go gcp-deploy)
-# karpathy-guidelines is linked for Codex only (its AGENTS.md loads it). Claude's
-# CLAUDE.md carries the same rules, so the Claude link is removed;
-# claude/skills/karpathy-guidelines stays as the learn concept's source. Pi gets them
-# from karpathy-guardrail.ts, so the skill is unlinked there too.
+# karpathy-guidelines is linked for Codex only (its AGENTS.md loads it), from
+# claude/skills, which is also the learn concept's source. Claude's CLAUDE.md
+# carries the same rules, so the Claude link is removed. Pi gets them from
+# karpathy-guardrail.ts, so the skill is unlinked there too.
 PI_PORTABLE_SKILLS=(local-search local-summarize docs-verify pre-pr-review live-validation)
 # Claude-only global skills: agent-brief (Copilot has its own adapted copy),
 # model-routing, handoff, and codex-review (it drives the Codex CLI).
@@ -109,20 +111,24 @@ link "$REPO_ROOT/claude/hooks/usage-check.sh" "$HOME/.claude/hooks/usage-check.s
 link "$REPO_ROOT/claude/hooks/agent-needs-model.sh" "$HOME/.claude/hooks/agent-needs-model.sh"
 unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}" karpathy-guidelines local-summarize
 # local-summarize is paused for Claude while the local Qwen model is off.
-link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" local-search pre-pr-review live-validation "${CLAUDE_ONLY_SKILLS[@]}"
-unlink_stale_link "$HOME/.claude/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
+link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" "${SHARED_SKILLS[@]}" "${CLAUDE_ONLY_SKILLS[@]}"
 unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills/wiring-verify"
-link "$REPO_ROOT/pi/skills/before-done" "$HOME/.claude/skills/before-done"
+# before-done was linked through pi/skills into pi-harness-hardening; Claude and
+# Codex now use their own copy in claude/skills.
+unlink_stale_link "$HOME/.claude/skills/before-done" "$REPO_ROOT/pi/skills/before-done"
+link "$REPO_ROOT/claude/skills/before-done" "$HOME/.claude/skills/before-done"
 unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Codex
 link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 unlink_stale_link "$HOME/.codex/RTK.md" "$REPO_ROOT/codex/RTK.md"
-unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}"
-link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" "${PORTABLE_SKILLS[@]}" karpathy-guidelines
-unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/codex/skills/before-done"
+# The shared skills and karpathy-guidelines moved from codex/skills to claude/skills.
+unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}" karpathy-guidelines before-done
+link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" local-summarize
+link_skills "$REPO_ROOT/claude/skills" "$HOME/.codex/skills" "${SHARED_SKILLS[@]}" karpathy-guidelines
 unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
-link "$REPO_ROOT/pi/skills/before-done" "$HOME/.codex/skills/before-done"
+unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/pi/skills/before-done"
+link "$REPO_ROOT/claude/skills/before-done" "$HOME/.codex/skills/before-done"
 unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Pi (skills auto-discover from ~/.pi/agent/skills/<name>/SKILL.md; extensions
@@ -168,11 +174,10 @@ link "$REPO_ROOT/copilot/copilot-instructions.md" "$HOME/.copilot-instructions.m
 unlink_stale_link "$HOME/.github/copilot-instructions.md" "$REPO_ROOT/copilot/github-copilot-instructions.md"
 # Copilot CLI reads ~/.copilot/skills/<name>/SKILL.md. pre-pr-review and
 # agent-brief are adapted to Copilot's own commands (/review, /rubber-duck,
-# fleet subagents); live-validation reuses the agent-neutral Codex copy
-# rather than keeping a third copy.
+# fleet subagents); live-validation reuses the shared claude/skills copy.
 link_skills "$REPO_ROOT/copilot/skills" "$HOME/.copilot/skills" "${COPILOT_SKILLS[@]}"
-unlink_managed_skills "$HOME/.copilot/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}"
-link_skills "$REPO_ROOT/codex/skills" "$HOME/.copilot/skills" "${COPILOT_SHARED_SKILLS[@]}"
+unlink_managed_skills "$HOME/.copilot/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${COPILOT_SHARED_SKILLS[@]}"
+link_skills "$REPO_ROOT/claude/skills" "$HOME/.copilot/skills" "${COPILOT_SHARED_SKILLS[@]}"
 
 # pi-harness-hardening is now the authoritative source for everything
 # pi-specific that's portable (no hardcoded machine paths or accounts). Most

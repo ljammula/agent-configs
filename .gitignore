@@ -25,3 +25,6 @@ pi/evals/battery-results/
 
 # Python bytecode
 __pycache__/
+
+# Dated eval result files under pi/evals (output, not config)
+pi/evals/*-20[0-9][0-9]-*.json

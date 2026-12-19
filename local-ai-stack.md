@@ -236,7 +236,7 @@ generated tokens per sample. Those samples were 51.76-51.95 tok/s and are
 consistent with, but do not by themselves establish, Qwen3.8 throughput --
 see the measured table above. `:8081` has 15/15
 planted-bug catches plus 9/9 correct-code controls (see
-`pi-harness-validation-status.md`).
+`research/pi-harness-validation-status.md`).
 
 `AI_REVIEW_MODEL` briefly went stale after the `:8082`→`:8081` move: the
 route's served model id gained a `-4bit` suffix and a full path
@@ -281,8 +281,8 @@ Qwen3.8 Flash-Next on `:8080`; `cross-model-review.ts` is configured
 (via `AI_REVIEW_BASE_URL`/`AI_REVIEW_MODEL` in `~/.zshenv`) to call the
 distinct, independently-trained Gemma reviewer on `:8082` instead, so it
 resolves to genuine `independent-review` rather than same-model
-`blind-self-review`. See `pi-harness-validation-status.md` for the current
-adoption status and `pi-harness-history.md` for the route's earlier moves
+`blind-self-review`. See `research/pi-harness-validation-status.md` for the current
+adoption status and `research/pi-harness-history.md` for the route's earlier moves
 (`:8082` to `:8081`, and back to `:8082` once `:8081` lost its backend). If `AI_REVIEW_BASE_URL` is ever pointed back at `:8080`,
 review reverts to same-model and must be labeled `blind-self-review`, not
 cross-model.
@@ -301,7 +301,7 @@ is not supported with speculative decoding" when serving with a draft
 model. Gemma is therefore deliberately never run with `GEMMA_MTP=1`
 (`serve_gemma.sh`'s MTP branch): doing so would make every reviewer request
 fail as `model-rejected`, silently disabling the reviewer the same way the
-stale `AI_REVIEW_MODEL` id once did. See `pi-harness-validation-status.md`'s
+stale `AI_REVIEW_MODEL` id once did. See `research/pi-harness-validation-status.md`'s
 `cross-model-review.ts` entry for the full account.
 
 ## Runtime and rollback boundary

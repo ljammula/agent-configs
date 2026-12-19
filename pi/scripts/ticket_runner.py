@@ -2,7 +2,7 @@
 """Outer loop over a ticket-decomposed spec: one fresh build_app.py
 invocation per ticket, gated by machine-checked evidence only.
 
-See plans/zero-human-fullstack-pipeline-plan-2026-08-20.md (Phase 2) for
+See research/plans/zero-human-fullstack-pipeline-plan-2026-08-20.md (Phase 2) for
 the design this implements. In short: a "pilot dir" holds a frozen spec,
 contract, ticket graph, and sliced acceptance-test oracle in `spec/`, and
 the app under construction in `workspace/`. This script drives
@@ -1132,7 +1132,7 @@ def main() -> int:
 		help=(
 			"Return (exit 0) as soon as ticket N's gate settles -- pass or fail -- instead of "
 			"continuing to ticket N+1 in the same process. Added for goal_pilot.py "
-			"(plans/goal-pilot-skill-plan-2026-08-21.md step 5b), which needs to pause for a "
+			"(research/plans/goal-pilot-skill-plan-2026-08-21.md step 5b), which needs to pause for a "
 			"human checkpoint right after ticket 001 without SIGTERM-ing a running build. Purely "
 			"additive control flow around the main loop -- does not change what any gate checks, "
 			"and a plain `make run`/no-flag invocation behaves exactly as before."

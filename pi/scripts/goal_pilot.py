@@ -3,7 +3,7 @@
 `/spec-plan`, a human checkpoint, `/contract-plan`, another checkpoint,
 `ticket_runner.py`'s build loop, and halt/rescue handling, end to end.
 
-See plans/goal-pilot-skill-plan-2026-08-21.md for the design this
+See research/plans/goal-pilot-skill-plan-2026-08-21.md for the design this
 implements -- read that before changing this file, especially the
 "Architecture history" section: this is `pi.dev`-native tooling that
 drives the local model via `pi`, not a Claude-authoring skill. It reuses
@@ -84,7 +84,7 @@ WIDENED_TIMEOUT_MINUTES = 90
 WIDENED_THINKING = "xhigh"
 
 # Step 7, class 1: the one infra fix this pilot's own history already
-# names by hand (plans/zero-human-fullstack-pipeline-plan-2026-08-20.md,
+# names by hand (research/plans/zero-human-fullstack-pipeline-plan-2026-08-20.md,
 # "Root cause of the unreachability, and the actual fix") and that is
 # already in Claude's cross-session memory (ai-stack-host-hostname.md).
 AI_STACK_HOST_FALLBACK = "mac-studio"

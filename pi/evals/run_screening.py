@@ -70,7 +70,7 @@ ARMS = ("baseline", "harness")
 #     "xhigh" (pair7-xhigh-trial1/2) -- set to "xhigh" here to match that
 #     literal evidence rather than blur it with bookmarks-app's separately
 #     recorded "medium" trial; behaviorally identical either way (see the
-#     thinkingLevelMap note below). See pi-harness-validation-status.md's
+#     thinkingLevelMap note below). See research/pi-harness-validation-status.md's
 #     "Post-migration claude-sonnet-5 comparison" and "That hypothesis is no
 #     longer untested" entries.
 #   - go-flutter/bookmarks-app: direct causal evidence. The reasoning-off
@@ -103,7 +103,7 @@ ARMS = ("baseline", "harness")
 # does read: enable_thinking collapses to true for any non-"off" level, but
 # reasoning_effort carries the literal level through unclamped ("medium" vs
 # "xhigh", not the same string) -- a real, distinct dial the local proxy
-# acts on. See pi-harness-validation-status.md's "Per-task --thinking level
+# acts on. See research/pi-harness-validation-status.md's "Per-task --thinking level
 # table" section for the full trace and citations. pi#6951 may still be a
 # real upstream gap for models relying on pi-ai's bundled catalog; it does
 # not apply here since this provider is fully custom-registered.
@@ -191,7 +191,7 @@ def remove_prohibited_scratch_files(work_dir: Path, metadata: dict[str, Any]) ->
 
     Exists because a model has twice now left an untracked scratch test
     file behind that its own task spec explicitly forbids creating (see
-    pi-harness-validation-status.md's scratch-test/hidden-test collision
+    research/pi-harness-validation-status.md's scratch-test/hidden-test collision
     and devcheck_test.dart findings) -- once causing a Go package-symbol
     redeclaration, once causing a Dart test-file load failure that failed
     the whole grading run despite every real hidden-test assertion

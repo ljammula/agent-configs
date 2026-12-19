@@ -28,4 +28,4 @@ harness defect), including a per-field token/APC-cache breakdown for its
 outlier session.
 
 Current status and the full dated investigation history are in
-`../../pi-harness-validation-status.md` and `../../pi-harness-history.md`.
+`../../research/pi-harness-validation-status.md` and `../../research/pi-harness-history.md`.

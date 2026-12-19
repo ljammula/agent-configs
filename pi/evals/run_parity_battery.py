@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase-0 parity battery: stock pi vs the current harness, n reps per task.
 
-Plan: plans/sonnet-parity-deterministic-pipeline-plan-2026-10-03.md, §5/§6
+Plan: research/plans/sonnet-parity-deterministic-pipeline-plan-2026-10-03.md, §5/§6
 (arms d = stock pi "baseline", e = current harness "harness"). Reuses
 run_screening.execute_arm unchanged, so each record is comparable with
 every earlier battery. Tasks are any directories under local-model-bench/

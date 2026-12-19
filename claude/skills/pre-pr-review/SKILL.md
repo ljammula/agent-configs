@@ -16,10 +16,12 @@ is in "Why" at the bottom.
 
 1. **Diff pass, sized by risk.** Trust-boundary or correctness-critical code
    (credentials, sandbox/relay, gates, state machines, workflow determinism):
-   `/code-review --level high` on the main model. Routine changes (wiring,
-   tests, docs, deletions, UI): one Sonnet review agent with a review brief
-   (the checks to make, file:line and failure scenario per finding, a word
-   cap), or `/code-review --level medium`. Give a reviewer agent the diff (or
+   the strongest review pass on the main model (Claude Code: `/code-review
+   --level high`). Routine changes (wiring, tests, docs, deletions, UI): one
+   mid-tier review agent (Claude: Sonnet) with a review brief (the checks to
+   make, file:line and failure scenario per finding, a word cap), or a
+   medium-effort pass (Claude Code: `/code-review --level medium`; Codex: `codex
+   review` when budget allows). Give a reviewer agent the diff (or
    document) and the contract it must meet (spec, invariants, sources), never
    your own conclusion or reasoning: a reviewer handed the author's claim tends
    to confirm it. Fix every finding with a concrete failure scenario.
@@ -75,7 +77,7 @@ drive another round.
   bugs; re-check the fixes in it. **Two rounds maximum**, stated to the
   reviewer up front. After round 2 the PR is ready: merge it if the user asked for or granted
   the merge, otherwise report it ready. Anything later becomes a follow-up item.
-- Follow `model-routing` for who reviews the change and which fallback to use.
+- Follow `model-routing` (Claude) for who reviews the change and which fallback to use.
 - When the Codex GitHub App reviews the repo (not the `codex-review` skill,
   which runs once per change), put this in the PR body: "Review budget — Round 1 of 2.
   Two rounds maximum; nothing is triaged into a third. Report every real,

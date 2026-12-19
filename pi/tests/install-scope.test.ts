@@ -37,19 +37,21 @@ test("installer removes managed DayTrix and stack-skill globals, installs portab
 	assert.equal(await readlink(join(extensions, "wall-clock-budget-nudge.ts")), join(repo, "pi/extensions/wall-clock-budget-nudge.ts"));
 });
 
-test("ordinary upgrades replace legacy before-done links and drop retired wiring-verify links", async () => {
+test("ordinary upgrades move before-done and shared skills to claude/skills and drop retired wiring-verify links", async () => {
 	const home = await mkdtemp(join(tmpdir(), "pi-install-legacy-"));
 	const claudeSkills = join(home, ".claude/skills");
 	const codexSkills = join(home, ".codex/skills");
 	await mkdir(claudeSkills, { recursive: true });
 	await mkdir(codexSkills, { recursive: true });
-	await symlink(join(repo, "claude/skills/before-done"), join(claudeSkills, "before-done"));
+	await symlink(join(repo, "pi/skills/before-done"), join(claudeSkills, "before-done"));
 	await symlink(join(repo, "claude/skills/wiring-verify"), join(claudeSkills, "wiring-verify"));
-	await symlink(join(repo, "codex/skills/before-done"), join(codexSkills, "before-done"));
+	await symlink(join(repo, "pi/skills/before-done"), join(codexSkills, "before-done"));
 	await symlink(join(repo, "codex/skills/wiring-verify"), join(codexSkills, "wiring-verify"));
+	await symlink(join(repo, "codex/skills/pre-pr-review"), join(codexSkills, "pre-pr-review"));
 	await execFileAsync("bash", [join(repo, "install.sh")], { env: { ...process.env, HOME: home } });
 	for (const skills of [claudeSkills, codexSkills]) {
-		assert.equal(await readlink(join(skills, "before-done")), join(repo, "pi/skills/before-done"));
+		assert.equal(await readlink(join(skills, "before-done")), join(repo, "claude/skills/before-done"));
 		await assert.rejects(readlink(join(skills, "wiring-verify")), { code: "ENOENT" });
 	}
+	assert.equal(await readlink(join(codexSkills, "pre-pr-review")), join(repo, "claude/skills/pre-pr-review"));
 });

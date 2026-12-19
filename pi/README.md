@@ -13,7 +13,7 @@ carry weight the model cannot.
 
 For a single, dated, cross-repo reconciliation of what's actually been
 validated vs. still open (extension-by-extension, with real trial counts),
-see `../pi-harness-validation-status.md`. This file below documents what
+see `../research/pi-harness-validation-status.md`. This file below documents what
 each extension does; that one documents what's actually been proven about
 whether it works.
 
@@ -40,7 +40,7 @@ evidence matches; `stack-skill-overlay.ts` is what actually makes only those
 matching skills discoverable, via `resources_discover`, instead of the 8
 stack skills shipping into every session's system prompt globally regardless
 of repo (the old behavior cost ~1,790 of the harness's measured ~7,036-token
-startup tax — see `../pi-harness-validation-status.md`). Versioned trace
+startup tax — see `../research/pi-harness-validation-status.md`). Versioned trace
 entries support later evaluation without recording prompts, source, secrets,
 or full command output.
 
@@ -88,7 +88,7 @@ subshell) silently falls back to `127.0.0.1`, where nothing listens on this
 Mac — see the `AI_STACK_HOST` note below for the fix if that happens.
 Confirmed live: launching `pi` this way (plain terminal, zero extra flags)
 opens an actual TCP connection to the configured host — see
-`../pi-harness-history.md` for the original verification transcript.
+`../research/pi-harness-history.md` for the original verification transcript.
 
 ## What's installed
 
@@ -162,7 +162,7 @@ Written here:
   treated as inconclusive unless `pipefail` is set, so tools like `head` or
   `grep` can't mask a failing test exit. Deterministic branch tests pass;
   the widened empty-content-stop trigger has zero real-trial field evidence
-  (see `../pi-harness-history.md` for the trigger's revision history and
+  (see `../research/pi-harness-history.md` for the trigger's revision history and
   live-trial counts).
 - **`co-change-suggest.ts`** — **default-disabled**; its one retrospective
   adoption case does not meet the paired-adoption threshold. Phase 3 of the
@@ -177,7 +177,7 @@ Written here:
   identifier-rich prompts to work (a purely generic paraphrase correctly
   surfaces nothing) — an inherent scoping limit of identifier-grep-based
   discovery, not a bug. Live (non-retrospective) validation not yet run —
-  see `../pi-harness-history.md` for the retrospective evidence that did
+  see `../research/pi-harness-history.md` for the retrospective evidence that did
   land.
 - **`git-safety.ts`** — adopted. Blocks destructive git commands run via the
   `bash` tool (`reset --hard`, `push --force` without `--force-with-lease`,
@@ -188,7 +188,7 @@ Written here:
   given. Built after `pi`, in `-p` mode, ran `git reset --hard main`
   unprompted to resolve a self-inflicted conflict, discarding a prior
   commit; verified live by reproducing the exact command against a scratch
-  repo (blocked, repo untouched) — see `../pi-harness-history.md` for the
+  repo (blocked, repo untouched) — see `../research/pi-harness-history.md` for the
   full incident writeup.
 - **`cross-model-review.ts`** — Phase 2 of
   `ai-stack/local-quality-next-steps-plan.md`: the previously-scoped-but-
@@ -212,7 +212,7 @@ Written here:
   never got a chance to flag anything. `agent_settled` now awaits any
   in-flight review, bounded by the existing `REVIEW_TIMEOUT_MS`. Full
   adoption history, live-run counts, and both bugs' investigation
-  transcripts are in `../pi-harness-history.md`.
+  transcripts are in `../research/pi-harness-history.md`.
 - **`new-project-scaffold.ts`** — **new, no live-trial evidence yet.**
   `todo-app-hardening-plan.md` fix 1 plus items D/F/G: a `before_agent_start`
   nudge, not an autonomous write, since an extension running `git init` on
@@ -264,7 +264,7 @@ Written here:
 - **`goal-gate.ts`** — **new; one live smoke trial found and fixed two real
   bugs (kickoff never ran under `-p`; a genuine pass kept getting rejected
   as unverified), both confirmed by the fix's own rerun -- see
-  `pi-harness-validation-status.md` for the full account. Not yet
+  `research/pi-harness-validation-status.md` for the full account. Not yet
   battery-tested on a larger, multi-round task.** A Claude-Code-
   style `/goal <condition>` command: registers a real slash command (not a
   prompt template) that sets a goal for the rest of this pi process and
@@ -302,7 +302,7 @@ built for -- see "Hook semantics for extension authors" below for the
 root cause and the fix. Per this file's own validation convention, none of
 the four have accumulated enough live-trial evidence for the "adopted"
 language used elsewhere in this file; see
-`../pi-harness-validation-status.md` for the paired-adoption tracking
+`../research/pi-harness-validation-status.md` for the paired-adoption tracking
 these would need.
 
 Vendored from pi's `examples/extensions/`, with changes noted in each file:
@@ -335,7 +335,7 @@ Vendored from pi's `examples/extensions/`, with changes noted in each file:
   `dart/sequential-runner`. Its lifecycle now resets on
   `before_agent_start`, so each top-level interactive prompt gets a fresh
   deadline while retry/compaction `agent_start` events preserve evidence.
-  See the extension header and `pi-harness-validation-status.md` for the live
+  See the extension header and `research/pi-harness-validation-status.md` for the live
   incident/fix trail and accepted heuristic limits.
 - **`wall-clock-budget-nudge.ts`** — **new, low-risk, on by default.**
   Closes the specific gap that let the `progress-stall-guard.ts` run above
@@ -356,7 +356,7 @@ running anything.
 
 `/spec-plan <rough-input-path> [pilot-dir]` — the local half of the
 `zero-human-fullstack-pipeline` plan's Phase 5 (see
-`../plans/zero-human-fullstack-pipeline-plan-2026-08-20.md`). One
+`../research/plans/zero-human-fullstack-pipeline-plan-2026-08-20.md`). One
 command covers the whole "start a pilot from a rough idea" operation:
 
 1. **Scaffold**, only if `$2` isn't a pilot dir yet (no `Makefile`
@@ -409,7 +409,7 @@ prompt template (it's deterministic Python, alongside `ticket_runner.py`
 and `build_app.py`) and it does not replace `/spec-plan`/`/contract-plan`
 above — it drives them headlessly instead of a human typing each command
 in turn. See `pi/scripts/README.md`'s `goal_pilot.py` section and
-`../plans/goal-pilot-skill-plan-2026-08-21.md` for the full design.
+`../research/plans/goal-pilot-skill-plan-2026-08-21.md` for the full design.
 
 Contract and acceptance-test generation is the highest-stakes output in
 the pipeline — a wrong contract or test oracle doesn't fail loudly, it
