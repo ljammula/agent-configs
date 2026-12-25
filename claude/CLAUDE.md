@@ -271,3 +271,6 @@ remove it: `git worktree remove <path>`, then `git branch -D <branch>`; squash
 merges never make the branch an ancestor of main, so `-d` refuses (13
 unpruned worktrees once held 1.4GB in `personal-assistant`).
 
+## Model roles
+
+- Use Opus 5.6 for planning, Sonnet 5.6 for execution, and Haiku 5.5 appropriately (small mechanical checks).
