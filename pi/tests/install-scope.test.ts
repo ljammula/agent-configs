@@ -37,7 +37,7 @@ test("installer removes managed DayTrix and stack-skill globals, installs portab
 	assert.equal(await readlink(join(extensions, "wall-clock-budget-nudge.ts")), join(repo, "pi/extensions/wall-clock-budget-nudge.ts"));
 });
 
-test("ordinary upgrades move before-done and shared skills to claude/skills and drop retired wiring-verify links", async () => {
+test("ordinary upgrades rename before-done to done-check, move shared skills and drop retired wiring-verify links", async () => {
 	const home = await mkdtemp(join(tmpdir(), "pi-install-legacy-"));
 	const claudeSkills = join(home, ".claude/skills");
 	const codexSkills = join(home, ".codex/skills");
@@ -50,8 +50,27 @@ test("ordinary upgrades move before-done and shared skills to claude/skills and 
 	await symlink(join(repo, "codex/skills/pre-pr-review"), join(codexSkills, "pre-pr-review"));
 	await execFileAsync("bash", [join(repo, "install.sh")], { env: { ...process.env, HOME: home } });
 	for (const skills of [claudeSkills, codexSkills]) {
-		assert.equal(await readlink(join(skills, "before-done")), join(repo, "claude/skills/before-done"));
+		assert.equal(await readlink(join(skills, "done-check")), join(repo, "claude/skills/before-done"));
+		await assert.rejects(readlink(join(skills, "before-done")), { code: "ENOENT" });
 		await assert.rejects(readlink(join(skills, "wiring-verify")), { code: "ENOENT" });
 	}
 	assert.equal(await readlink(join(codexSkills, "pre-pr-review")), join(repo, "claude/skills/pre-pr-review"));
+});
+
+test("upgrading a machine with the current links removes before-done and local-summarize", async () => {
+	const home = await mkdtemp(join(tmpdir(), "pi-install-current-"));
+	const claudeSkills = join(home, ".claude/skills");
+	const codexSkills = join(home, ".codex/skills");
+	await mkdir(claudeSkills, { recursive: true });
+	await mkdir(codexSkills, { recursive: true });
+	await symlink(join(repo, "claude/skills/before-done"), join(claudeSkills, "before-done"));
+	await symlink(join(repo, "claude/skills/before-done"), join(codexSkills, "before-done"));
+	await symlink(join(repo, "codex/skills/local-summarize"), join(codexSkills, "local-summarize"));
+	await execFileAsync("bash", [join(repo, "install.sh")], { env: { ...process.env, HOME: home } });
+	for (const skills of [claudeSkills, codexSkills]) {
+		assert.equal(await readlink(join(skills, "done-check")), join(repo, "claude/skills/before-done"));
+		await assert.rejects(readlink(join(skills, "before-done")), { code: "ENOENT" });
+	}
+	await assert.rejects(readlink(join(codexSkills, "local-summarize")), { code: "ENOENT" });
+	assert.equal(await readlink(join(home, ".claude/hooks/done-gate.py")), join(repo, "claude/hooks/done-gate.py"));
 });

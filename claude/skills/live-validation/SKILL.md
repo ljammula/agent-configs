@@ -15,6 +15,9 @@ that silently skipped itself, a budget that overran its ceiling, a missing
 `usePathUrlStrategy()`) passed all three and only surfaced on a real run. A
 green suite is evidence the *logic* is right, not that the *system* works.
 
+If the repository has a `verify` skill, start there: it holds that repo's
+commands, targets and gotchas.
+
 ## Steps
 
 1. **Pick the live target.** The real binary, real network/model route, real

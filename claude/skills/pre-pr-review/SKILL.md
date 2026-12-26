@@ -10,14 +10,15 @@ description: >
 
 Goal: the first push is already correct. Every post-PR review round that finds a
 real bug is a gap in this process, not the normal path. Evidence behind each step
-is in "Why" at the bottom.
+is in [references/why.md](references/why.md).
 
 ## Steps
 
 1. **Diff pass, sized by risk.** Trust-boundary or correctness-critical code
    (credentials, sandbox/relay, gates, state machines, workflow determinism):
-   the strongest review pass on the main model (Claude Code: `/code-review
-   --level high`). Routine changes (wiring, tests, docs, deletions, UI): one
+   the strongest review pass on the main model, by a reviewer with a fresh
+   context, never the session that wrote the code (Claude Code: `/code-review
+   high`). Routine changes (wiring, tests, docs, deletions, UI): one
    mid-tier review agent (Claude: Sonnet) with a review brief (the checks to
    make, file:line and failure scenario per finding, a word cap), or a
    medium-effort pass (Claude Code: `/code-review --level medium`; Codex: `codex
@@ -73,8 +74,9 @@ drive another round.
 
 ## Review rounds
 
-- **One round by default.** Run a second only when round 1 found correctness
-  bugs; re-check the fixes in it. **Two rounds maximum**, stated to the
+- **One round by default.** A small fix stops there: fix, rerun the tests.
+  Security, money, data or large changes get a second round, whatever round 1
+  found; re-check the fixes in it. **Two rounds maximum**, stated to the
   reviewer up front. After round 2 the PR is ready: merge it if the user asked for or granted
   the merge, otherwise report it ready. Anything later becomes a follow-up item.
 - Follow `model-routing` (Claude) for who reviews the change and which fallback to use.
@@ -88,25 +90,11 @@ drive another round.
 - The App re-reviews on every push, so the cap only holds if you stop reacting
   after round 2.
 
-## Why
+## Gotchas
 
-- software-factory PR #33: four post-PR rounds; two of them fixed bugs that the
-  previous round's own fix introduced (a reused Temporal `GetVersion` id).
-- PR #42: five rounds of P1s, all in untouched adjacent code, missed because
-  every local review after round 1 was delta-only.
-- PR #61: one `/code-review --level high` pass missed two P1s in a new
-  mechanism — a worker could forge the relay's spend log line and inflate the
-  log unboundedly. `/code-review` is the best available pass, not a Codex
-  equivalent; step 4 is what closes that gap.
-- PR #52 review swarm (2026-09-05): a sandbox identity check ran only in the
-  CLI, never in the daemon that executes; a `uid != 0 && gid != 0` guard
-  rejected valid users; resource-limit defaults copied across six sites
-  drifted twice.
-- PR #23 ran seven Codex App rounds, and PR #133 four, mostly on the previous
-  round's fixes. That is where the two-round cap comes from.
-- buildgate #303 (2026-09-27): after a rebase, the merge check was
-  `go test ./... | grep FAIL | head -12`; the real `internal/sandbox` failure
-  was past line 12 behind doctor-output "FAIL" rows, and `main` stayed red
-  until hotfix #304. Same session: two `high` rounds on every PR cost
-  100k-170k tokens each, including test-only and doc PRs where a Sonnet
-  review found the same issues — hence review sized by risk.
+- A delta-only review misses bugs in untouched adjacent code.
+- A fix for one round's finding is where the next round's bug usually comes from.
+- A guard enforced in the CLI may be missing from the daemon that actually executes.
+- Never judge a suite from a `head`-truncated grep: the real `FAIL <package>` line can fall past the cut.
+
+The incidents behind these: [references/why.md](references/why.md).

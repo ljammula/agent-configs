@@ -27,40 +27,22 @@ Always use the `karpathy-guidelines` skill by default for coding tasks in every 
 - Agent customisation is edited in `~/code/agent-configs`, never at the
   symlinked destination.
 
-## Local execution harness
+## Local models and search
 
-Do not delegate code edits to a local model via Aider — benchmarked in
-`~/code/local-model-bench`, that path cost *more* cloud tokens than editing
-solo and ran 5-10x slower, so the `dispatch-local` skill was removed. Write
-the edit yourself.
+Do not delegate code edits to a local model via Aider: benchmarked in
+`~/code/local-model-bench`, that path cost more cloud tokens than editing solo
+and ran 5-10x slower. Write the edit yourself.
 
-The read-only local services are still worth using. On machines running a
-local model-serving stack (e.g. `ai-stack`), the `local-search`,
-`local-summarize`, and `before-done` (Phase 0) skills route cheap lookups,
-log triage, and an adversarial diff pass to it — each checks reachability
-first, since these instructions load on every machine regardless. In every
-case the local model self-corrects mechanical mistakes but not logic bugs,
-so treat its output as evidence to review — never a trusted result.
+The local Qwen model (`:8080`) is paused: don't use it for review, log triage
+or edits until the user turns it back on. For long logs, grep for the failure
+and read only the matching ranges.
 
-The served HTTP endpoints (code review and log triage :8080, SearXNG :8888)
-need not be on this machine: set `AI_STACK_HOST` to `<studio-host>`
-(already the live default in `~/.zshenv`) -- this box's Tailscale MagicDNS
-short name, resolving via Tailscale's own DNS rather than the LAN, on or
-off the LAN as long as Tailscale is running on both ends. Use the full FQDN
-`<studio-host>.<tailnet>.ts.net` on a client where Tailscale's
-resolver isn't the active DNS nameserver -- the short form depends on that.
-Fall back to the LAN mDNS name `<studio-host>.lan` only if Tailscale is
-down (never the raw DHCP IP -- that's changed on every reboot).
-Reachability checks and scripts resolve through whatever `AI_STACK_HOST` is
-set to; unset, it defaults to `127.0.0.1`. Set it once in the shell
-environment so all agents inherit it.
-
-Current route details and performance are recorded in
-`~/code/agent-configs/local-ai-stack.md`. In brief, `:8080` is the
-Qwen3.8 code, review, and triage route, served by Strata
-(`qwen38-flash-next`). Shell clients discover the current id
-from `/v1/models` because the public proxy rejects stale or omitted model
-ids.
+SearXNG (`:8888`, `local-search` skill) stays in use for quick lookups. It
+resolves through `AI_STACK_HOST`, set to `<studio-host>` (the Tailscale
+MagicDNS name) in `~/.zshenv`; use the full
+`<studio-host>.<tailnet>.ts.net` where Tailscale's resolver isn't the active
+nameserver, and `<studio-host>.lan` only if Tailscale is down, never a raw IP.
+Routes: `~/code/agent-configs/local-ai-stack.md`.
 
 ## Third-party skills
 
