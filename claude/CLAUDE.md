@@ -119,6 +119,7 @@ For every coding task, on new and changed code:
 
 ## Tests and done
 
+- Every repo, new ones too, has `make verify`, a `.claude/skills/verify` skill running it, and a line in AGENTS/README.
 - Done means a test covers the changed behaviour and you exercised the feature in the running app; a clean build
   or analyzer run is not done. Run the `done-check` skill before claiming it; it runs the repo's own `verify` or
   `before-done` skill. Pipeline, integration, CLI or UI-flow changes: `live-validation` skill.

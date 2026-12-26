@@ -2,6 +2,10 @@ Always use the `karpathy-guidelines` skill by default for coding tasks in every 
 
 ## Working defaults
 
+- Every repo has `make verify` as the one command for its checks. A new repo,
+  or one without it, gets it, a short `.claude/skills/verify/SKILL.md` that runs
+  it, and one line naming it in `AGENTS.md` and `README.md`. Run it before
+  committing.
 - Merge with `gh pr merge --squash`, run from the main checkout. A rebased
   branch already on origin: push it as `<name>-rebased` instead of
   force-pushing.
