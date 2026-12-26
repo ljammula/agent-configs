@@ -27,7 +27,8 @@ anywhere else:
 ./install.sh --force     # also replace any existing file/dir at the target that isn't already linked here
 ```
 
-Run the model-routing script and fixture checks with `bash tests/model-routing/test.sh`.
+Run the model-routing script and fixture checks with `bash tests/model-routing/test.sh`, and the publish gate's with
+`bash tests/done-gate/test.sh`.
 
 Idempotent and safe to rerun anytime (e.g. after pulling new skills). Skill
 directories are symlinked whole — not just `SKILL.md` — so a skill's
@@ -49,14 +50,15 @@ agent-configs/
 │   │   ├── format-on-edit.sh # PostToolUse hook: gofmt/dart format touched files
 │   │   ├── bash-guard.sh     # PreToolUse hook: blocks backticks in inline commit/PR text, bg + trailing &
 │   │   ├── complexity-on-edit.sh # PostToolUse hook: reports an edited Go/Python function over 25 decision points (needs gocyclo, ruff)
-│   │   └── usage-check.sh        # SessionStart hook: reports weekly usage and conserve mode
+│   │   ├── usage-check.sh        # SessionStart hook: reports weekly usage and conserve mode
+│   │   └── done-gate.py          # PreToolUse hook: a repo's check must pass before publishing
 │   ├── mods/                  # Claude Code mods (hooks modules), installed via the root .claude-plugin/marketplace.json
 │   │   ├── agent-configs-guard/ # Blocks edits through a symlink into this repo; names the source path
 │   │   ├── commit-guard/      # Requires git commit -F / gh --body-file; blocks a Co-Authored-By: Claude trailer
 │   │   └── gh-account-guard/  # push/merge/PR create as ljammula, gh pr review as narsimha-j
 │   └── skills/
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
-│       ├── before-done/       # Completion gate; linked for Claude and Codex (pi keeps its own)
+│       ├── before-done/       # Completion gate, installed as done-check for Claude and Codex (pi keeps its own)
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
 │       ├── domain-modeling/   # Vendored from mattpocock/skills: GLOSSARY.md and ADRs, called by grill-with-docs
 │       ├── grill-with-docs/   # Vendored from mattpocock/skills: /grill-with-docs interview that writes the glossary and ADRs
@@ -72,7 +74,7 @@ agent-configs/
 │       └── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
 │
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
-│   ├── AGENTS.md              # Global instructions for Codex (+ local execution harness note)
+│   ├── AGENTS.md              # Global instructions for Codex (+ local model and search notes)
 │   └── skills/
 │       └── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │
@@ -125,10 +127,12 @@ agent-configs/
 | `claude/hooks/complexity-on-edit.sh` | `~/.claude/hooks/complexity-on-edit.sh` |
 | `claude/hooks/usage-check.sh` | `~/.claude/hooks/usage-check.sh` |
 | `claude/hooks/agent-needs-model.sh` | `~/.claude/hooks/agent-needs-model.sh` |
+| `claude/hooks/done-gate.py` | `~/.claude/hooks/done-gate.py` |
 | `claude/skills/<name>/` (whole dir) | `~/.claude/skills/<name>` |
 | `claude/mods/<name>/` | Not linked: `claude plugin install <name>@agent-configs` from the folder marketplace `agent-configs` (this checkout) |
 | `codex/AGENTS.md` | `~/.codex/AGENTS.md` |
-| `codex/skills/local-summarize/`; `claude/skills/<name>/` for before-done, karpathy-guidelines and the shared skills | `~/.codex/skills/<name>` |
+| `claude/skills/<name>/` for karpathy-guidelines and the shared skills | `~/.codex/skills/<name>` |
+| `claude/skills/before-done/` | `~/.claude/skills/done-check`, `~/.codex/skills/done-check` |
 | `copilot/CLAUDE.md` | `~/.copilot/CLAUDE.md` |
 | `copilot/copilot-instructions.md` | `~/.copilot-instructions.md` |
 | `copilot/skills/<name>/`, `claude/skills/live-validation/` | `~/.copilot/skills/<name>` |
@@ -148,10 +152,11 @@ See [pi/README.md](pi/README.md) for details.
 | Skill | Agents | Source |
 |---|---|---|
 | `local-search`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/` (one agent-neutral copy, linked for both) |
-| `local-summarize` | Codex (paused for Claude while the local Qwen model is off) | `codex/skills/` |
+| `local-summarize` | None while the local Qwen model is paused | `codex/skills/` |
 | `karpathy-guidelines` | Codex | `claude/skills/karpathy-guidelines`, also the source of the `learn/` concept; not linked for Claude (Claude's CLAUDE.md covers these rules) |
 | `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`, `handoff`, `codex-review` | Claude | `claude/skills/` |
-| `before-done` | Claude, Codex, pi | `claude/skills/before-done` for Claude and Codex (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source); pi keeps `pi/skills/before-done` |
+| `done-check` | Claude, Codex | `claude/skills/before-done` (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source) |
+| `before-done` | pi | `pi/skills/before-done` |
 | `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `claude/skills/live-validation` |
 
 Of mattpocock/skills, only `grill-with-docs` and the two skills it calls
@@ -168,9 +173,24 @@ child of an agent's `skills/` directory is one skill containing `SKILL.md`.
 ### agent-brief
 Writes a subagent's brief and picks its model tier.
 
-### before-done
-Completion gate before reporting a task done: diff review, lint, format,
-tests, CI status and review threads.
+### done-check
+Completion gate before reporting a task done: the repository's own `verify` or
+`before-done` skill, diff review, lint, format, tests, CI status and review
+threads. It lives in `claude/skills/before-done` but installs as `done-check`,
+because a personal skill hides a repository skill of the same name.
+
+### done-gate hook
+`claude/hooks/done-gate.py` runs a repository's `scripts/check.sh`,
+`make verify` or `make check` before `gh pr create`, `gh pr ready` or a push to
+`main`/`master`, and blocks the command if it fails or the tree is not
+committed. Only repositories whose `origin` owner is in `DONE_GATE_OWNERS`
+(default `ljammula`) on github.com; a repository with no check command is not
+gated. Branch
+pushes and draft PRs pass. Where a workflow already runs checks on pull
+requests, PRs are left to CI and only the push to `main` is gated. A command that commits or switches branch and then
+publishes is blocked, so the publish runs on its own. A check longer than 14
+minutes (`DONE_GATE_TIMEOUT`) blocks. `gh pr merge`, `gh api`, aliases and
+scripts that push are not seen: it catches habits, not a deliberate workaround.
 
 ### codex-review
 Adversarial Codex review of a finished change: a `git archive` copy with names
@@ -197,10 +217,18 @@ Coding discipline rules: think before coding, simplicity first, surgical changes
 Route trivial, low-stakes lookups (API signatures, error messages, version/changelog checks) to a local SearXNG instance instead of cloud WebSearch. Machine-conditional on the SearXNG port being reachable.
 
 ### local-summarize
+Not installed while the local Qwen model is paused (see `install.sh` to restore it).
 Triage a large log/output/JSONL file through the resident local model before reading it into Claude's own context; it flags line ranges worth a direct read, not a trusted digest. Machine-conditional on the local model port being reachable.
 
 ### model-routing
-Chooses the model and tool for implementation, review, log triage and lookups by weekly budget.
+Chooses the cheapest model and tool that can do each job (with list prices), and follows the weekly budget.
+
+### Auditing third-party skills
+Popularity is not a trust signal, because an installed `SKILL.md` becomes part of
+the assistant's context. Snyk's 2026 "ToxicSkills" scan reported injected
+payloads in 36% of the skills it tested (1,467 malicious payloads), and
+`Graphify-Labs/graphify` was held to the same audit in 2026-09 despite real
+GitHub activity.
 
 ### hallmark
 Third-party design skill vendored from [nutlope/hallmark](https://github.com/nutlope/hallmark) (MIT) at the commit in

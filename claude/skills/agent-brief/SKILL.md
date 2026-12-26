@@ -10,15 +10,8 @@ description: >
 
 ## Model tier
 
-| Work | Model |
-|---|---|
-| Implementation from a decided design; "reproduce → read log → patch → rebuild → rerun" loops | `model: "sonnet"` |
-| Routine review: wiring, tests, docs, deletions, UI (an Agent with a review brief: the checks to make, file:line + failure scenario per finding, a word cap) | `model: "sonnet"` |
-| Mechanical edits against a known list (docs, claims tables, plans, renames, deletions), log summarisation, status polling | `model: "haiku"` |
-| Design passes (read-only, one phase ahead); review of trust-boundary or correctness-critical code (credentials, sandbox/relay, gates, workflow determinism); merge-conflict resolution; final PR judgement | main model; never downgrade |
-
-The main model designs, writes the brief, reviews trust-boundary code,
-integrates, and merges. Cheap tiers do the iteration and routine review.
+Pick it from "Cheapest model that can do the job" in the `model-routing`
+skill, and name it on every Agent call.
 
 ## Brief contents
 
@@ -52,7 +45,8 @@ A brief is complete when a fresh agent could finish without asking a question:
 A review brief replaces 1–3 with the artifact, the contract it must meet
 (spec, invariants, sources to check against) and the checks to make. It never
 states the author's conclusion or reasoning: a reviewer handed the claim tends
-to confirm it.
+to confirm it. A consult or review brief also asks for capped output and passes
+the diff, not "read the repo".
 
 ## Checking the result
 
@@ -105,20 +99,10 @@ The foreground rule lowers the odds of a stall; it does not prevent one. An
 agent's "finished" notice is a claim too: before trusting a report, confirm
 the branch has a commit and the worktree is clean.
 
-## Why
+## Gotchas
 
-- 2026-09-11: five Sonnet agents stalled 15-25 min each waiting on background
-  test monitors. Later briefs carried the foreground rule and stalled less,
-  but on 2026-09-26 an agent with the rule verbatim still went idle
-  "waiting on its own background work" with a dirty, uncommitted worktree.
-- 2026-09-22: two parallel agents each drove a live run against the
-  single-instance local model at once; caught only because the user asked.
-- Sonnet-tier review passes caught a self-referential hash bug and a
-  locale-dependent ordering bug in one session — the reason trust-boundary and
-  correctness-critical review stays on the main tier.
-- 2026-09-27 (buildgate, ten PRs): implementation agents used 200k-950k
-  tokens each and reviews 100k-170k per round; about half of agent spend was
-  fix rounds from briefs that described the design imprecisely. A read-only
-  design pass before the brief caught three plan errors for the price of one
-  review. Four parallel agents caused load flakes and a rebase that broke
-  `main`; Codex output needed a second pass every time.
+- Agents stall waiting on background monitors, even with the foreground rule in the brief.
+- Two agents driving one single-instance resource at once corrupt each other's run.
+- Most fix rounds come from a brief that described the design imprecisely; a read-only design pass is cheaper.
+
+The incidents behind these: [references/why.md](references/why.md).

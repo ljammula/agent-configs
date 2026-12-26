@@ -64,9 +64,9 @@ replacement for it.
 - Use `openai/codex-plugin-cc`'s `/codex:adversarial-review` for this: it reads
   the live checkout, with no redaction and no plan guard.
 
-## Why
+## Gotchas
 
-- 2026-12-03 (track 2, P0): of 4 Codex findings, 2 were real, 1 overstated a
-  crash that does not happen, 1 was about behaviour the change never touched.
-- 2026-12-04: the shared plan went 55% to 98% in an hour with no job of ours
-  running; a run started at 44% was stopped. Hence the start and stop limits.
+- Findings are often overstated or about code the change never touched: reproduce before fixing.
+- Other projects spend the shared plan too, so usage can jump with no job of ours running.
+
+The incidents behind these: [references/why.md](references/why.md).

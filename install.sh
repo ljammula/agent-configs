@@ -9,7 +9,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FORCE="${1:-}"
 
 # One copy each in claude/skills, linked for Claude, Codex and (live-validation)
-# Copilot. Codex keeps only local-summarize in codex/skills.
+# Copilot. codex/skills holds only local-summarize, which is not linked now.
 SHARED_SKILLS=(local-search pre-pr-review live-validation)
 # Pi-only global skills: no claude/skills or codex/skills counterpart exists,
 # so these aren't in SHARED_SKILLS (link_skills silently skips a name whose
@@ -109,6 +109,7 @@ link "$REPO_ROOT/claude/hooks/bash-guard.sh" "$HOME/.claude/hooks/bash-guard.sh"
 link "$REPO_ROOT/claude/hooks/complexity-on-edit.sh" "$HOME/.claude/hooks/complexity-on-edit.sh"
 link "$REPO_ROOT/claude/hooks/usage-check.sh" "$HOME/.claude/hooks/usage-check.sh"
 link "$REPO_ROOT/claude/hooks/agent-needs-model.sh" "$HOME/.claude/hooks/agent-needs-model.sh"
+link "$REPO_ROOT/claude/hooks/done-gate.py" "$HOME/.claude/hooks/done-gate.py"
 unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}" karpathy-guidelines local-summarize
 # local-summarize is paused for Claude while the local Qwen model is off.
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" "${SHARED_SKILLS[@]}" "${CLAUDE_ONLY_SKILLS[@]}"
@@ -116,19 +117,25 @@ unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills
 # before-done was linked through pi/skills into pi-harness-hardening; Claude and
 # Codex now use their own copy in claude/skills.
 unlink_stale_link "$HOME/.claude/skills/before-done" "$REPO_ROOT/pi/skills/before-done"
-link "$REPO_ROOT/claude/skills/before-done" "$HOME/.claude/skills/before-done"
+# Linked as done-check: a personal skill named before-done would replace each
+# repository's own before-done. The source folder keeps its name because the
+# learn/ concept is stamped with that path.
+unlink_stale_link "$HOME/.claude/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
+link "$REPO_ROOT/claude/skills/before-done" "$HOME/.claude/skills/done-check"
 unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Codex
 link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 unlink_stale_link "$HOME/.codex/RTK.md" "$REPO_ROOT/codex/RTK.md"
 # The shared skills and karpathy-guidelines moved from codex/skills to claude/skills.
-unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}" karpathy-guidelines before-done
-link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" local-summarize
+unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}" karpathy-guidelines before-done local-summarize
+# local-summarize is paused for Codex too while the local Qwen model is off.
+# To bring it back: link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" local-summarize
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.codex/skills" "${SHARED_SKILLS[@]}" karpathy-guidelines
 unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
 unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/pi/skills/before-done"
-link "$REPO_ROOT/claude/skills/before-done" "$HOME/.codex/skills/before-done"
+unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
+link "$REPO_ROOT/claude/skills/before-done" "$HOME/.codex/skills/done-check"
 unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiring-verify"
 
 # Pi (skills auto-discover from ~/.pi/agent/skills/<name>/SKILL.md; extensions
