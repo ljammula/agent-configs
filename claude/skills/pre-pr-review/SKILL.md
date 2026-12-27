@@ -16,7 +16,7 @@ is in [references/why.md](references/why.md).
 
 1. **Diff pass, sized by risk.** Trust-boundary or correctness-critical code
    (credentials, sandbox/relay, gates, state machines, workflow determinism):
-   the strongest review pass on the main model, by a reviewer with a fresh
+   the strongest review pass on the strongest model (Claude: Opus), by a reviewer with a fresh
    context, never the session that wrote the code (Claude Code: `/code-review
    high`). Routine changes (wiring, tests, docs, deletions, UI): one
    mid-tier review agent (Claude: Sonnet) with a review brief (the checks to

@@ -42,7 +42,7 @@ replacement for it.
 
    ```text
    ~/.claude/skills/codex-review/scripts/codex-guard.sh -- \
-     codex exec --skip-git-repo-check -s read-only -C <copy> -o <out.md> - < <prompt>
+     codex exec -m gpt-6.2-sol --skip-git-repo-check -s read-only -C <copy> -o <out.md> - < <prompt>
    ```
 
    Pipe the prompt on stdin; as an argument `codex exec` hangs waiting for

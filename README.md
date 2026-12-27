@@ -31,6 +31,9 @@ Run the model-routing script and fixture checks with `bash tests/model-routing/t
 `bash tests/done-gate/test.sh`. `make verify` runs those with the learn, template and codex-review
 tests; `make verify-pi` runs the pi extensions' tests.
 
+Default models when none is named: Claude Code uses `sonnet` (`claude/settings.json`); Codex uses `gpt-6-luna`,
+which `install.sh` writes into `~/.codex/config.toml`.
+
 Idempotent and safe to rerun anytime (e.g. after pulling new skills). Skill
 directories are symlinked whole — not just `SKILL.md` — so a skill's
 `scripts/` subdir and any future files in it are picked up automatically,
