@@ -29,7 +29,7 @@ is in [references/why.md](references/why.md).
    |---|---|
    | Claude Code | Fresh subagent (`model: "opus"` or `"sonnet"`), or `/code-review` (`high` from an Opus session, else `medium`); `model-routing` says who reviews in conserve mode |
    | Copilot CLI | `/review`, then `/rubber-duck` unless the change is routine |
-   | Codex | `codex -c model="gpt-6.1-terra" review`, when budget allows |
+   | Codex | `codex -c model="gpt-6.1-terra" review --base <default branch>` (`--uncommitted` before the commit), when budget allows |
 2. **Subsystem pass.** When the change wires into existing code, review the
    touched files *as they now stand*, not just the diff. A delta-only review
    cannot find a bug in adjacent code nobody touched this time. Done when
