@@ -25,8 +25,9 @@ gh auth status                        # note the active account
 gh auth switch --user narsimha-j
 ```
 
-Account permissions: `narsimha-j` can submit reviews, approve, comment, and resolve
-threads on ljammula-owned repos. It cannot push.
+Account permissions: `narsimha-j` can submit reviews, approve and comment. It
+cannot push or resolve review threads on repos it doesn't own; resolve threads as
+`ljammula`.
 
 ## 2. Review the diff
 
@@ -41,7 +42,7 @@ gh pr diff <N> --repo ljammula/<repo>
 gh pr diff <N> --repo ljammula/<repo> | ~/.pi/agent/skills/before-done/scripts/local-review.sh
 ```
 
-Treat its output as candidates to check, not confirmed findings — verify each against the actual diff yourself before posting. In Pi's default local configuration it is a blind second pass by the same ThinkingCap Qwen model as the primary agent, not a differently-trained or independent reviewer. If the port isn't reachable, note it in one line (e.g. `local ai-stack model unreachable - skipping local second opinion`) and proceed with your own review.
+Treat its output as candidates to check, not confirmed findings — verify each against the actual diff yourself before posting. In Pi's default local configuration it is a blind second pass by the same Qwen model as the primary agent, not a differently-trained or independent reviewer. If the port isn't reachable, note it in one line (e.g. `local ai-stack model unreachable - skipping local second opinion`) and proceed with your own review.
 
 Apply the karpathy-guidelines criteria, in priority order:
 1. Correctness bugs (logic, error handling, concurrency, edge cases)

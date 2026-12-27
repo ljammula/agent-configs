@@ -14,18 +14,21 @@ is in [references/why.md](references/why.md).
 
 ## Steps
 
-1. **Diff pass, sized by risk.** Trust-boundary or correctness-critical code
-   (credentials, sandbox/relay, gates, state machines, workflow determinism):
-   the strongest review pass on the strongest model (Claude: Opus), by a reviewer with a fresh
-   context, never the session that wrote the code (Claude Code: a fresh subagent
-   with `model: "opus"`, or `/code-review high` from an Opus session). Routine changes (wiring, tests, docs, deletions, UI): one
-   mid-tier review agent (Claude: Sonnet) with a review brief (the checks to
-   make, file:line and failure scenario per finding, a word cap), or a
-   medium-effort pass (Claude Code: `/code-review --level medium`; Codex: `codex
-   -c model="gpt-6.1-terra" review` when budget allows). Give a reviewer agent the diff (or
-   document) and the contract it must meet (spec, invariants, sources), never
-   your own conclusion or reasoning: a reviewer handed the author's claim tends
-   to confirm it. Fix every finding with a concrete failure scenario.
+1. **Diff pass, sized by risk.** Give a reviewer the diff (or document) and the
+   contract it must meet (spec, invariants, sources), never your own conclusion
+   or reasoning: a reviewer handed the author's claim tends to confirm it. Fix
+   every finding with a concrete failure scenario.
+
+   | Change | Reviewer |
+   |---|---|
+   | Trust-boundary or correctness-critical (credentials, sandbox/relay, gates, state machines, workflow determinism) | The strongest model, with a fresh context, never the session that wrote the code |
+   | Routine (wiring, tests, docs, deletions, UI) | One mid-tier review, with a brief: the checks to make, file:line and failure scenario per finding, a word cap |
+
+   | Agent | How |
+   |---|---|
+   | Claude Code | Fresh subagent (`model: "opus"` or `"sonnet"`), or `/code-review` (`high` from an Opus session, else `medium`); `model-routing` says who reviews in conserve mode |
+   | Copilot CLI | `/review`, then `/rubber-duck` unless the change is routine |
+   | Codex | `codex -c model="gpt-6.1-terra" review`, when budget allows |
 2. **Subsystem pass.** When the change wires into existing code, review the
    touched files *as they now stand*, not just the diff. A delta-only review
    cannot find a bug in adjacent code nobody touched this time. Done when
@@ -79,9 +82,10 @@ drive another round.
   found; re-check the fixes in it. **Two rounds maximum**, stated to the
   reviewer up front. After round 2 the PR is ready: merge it if the user asked for or granted
   the merge, otherwise report it ready. Anything later becomes a follow-up item.
-- Follow `model-routing` (Claude) for who reviews the change and which fallback to use.
-- When the Codex GitHub App reviews the repo (not the `codex-review` skill,
-  which runs once per change), put this in the PR body: "Review budget — Round 1 of 2.
+- In Claude Code, `model-routing` says who reviews the change and which fallback to use.
+- The Codex budget is often gone: never wait on the Codex GitHub App or block a
+  merge on it. When it reviews the repo (not the `codex-review` skill, which
+  runs once per change), put this in the PR body: "Review budget — Round 1 of 2.
   Two rounds maximum; nothing is triaged into a third. Report every real,
   high-confidence finding now — correctness, integration seams with existing
   flows, and adversarial cases — not just the top one." After fixes,

@@ -7,6 +7,7 @@ out of the repo root on 2026-12-18. None of it is installed by `install.sh`.
 - [pi-harness-validation-status.md](pi-harness-validation-status.md): what is adopted and why
 - [pi-harness-history.md](pi-harness-history.md): the dated investigation log
 - `plans/`, `history/`, `reports/`: plans, dated snapshots, HTML reports
+- [local-ai-stack-history.md](local-ai-stack-history.md): older local model route records
 
 Eval output under `pi/evals/` is no longer tracked. Links to it from these
 files resolve in the repo at commit `0ece4b6`.

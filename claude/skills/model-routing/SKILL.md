@@ -18,9 +18,9 @@ unavailable or out of budget, not that it failed.
 |---|---|---|---|
 | Implementation and fixes from a decided brief, weekly usage ≤ 80% | Sonnet subagent from an `agent-brief` | Codex (`codex-implement`) | Subscription |
 | Implementation and fixes from a decided brief, weekly usage > 80% | Codex (`codex-implement`) | Sonnet subagent from an `agent-brief` (below 84% only; in conserve mode stop and tell the user) | Codex plan |
-| Review of a routine diff, weekly usage ≤ 80% | Sonnet review subagent | `codex-review` | Subscription |
-| Review of a routine diff, weekly usage > 80% | `codex-review` | `claude-review` | Codex, then API credits |
-| Review of trust-boundary or correctness-critical code (credentials, sandbox, gates, merges), any size | Fresh `opus` subagent that did not write the change | Conserve mode: `codex-review`, plus the main session, started on Opus, reads the diff itself | Subscription |
+| Review of a routine diff, weekly usage ≤ 80% | Sonnet review subagent | `bin/codex-review` | Subscription |
+| Review of a routine diff, weekly usage > 80% | `bin/codex-review` | `bin/claude-review` | Codex, then API credits |
+| Review of trust-boundary or correctness-critical code (credentials, sandbox, gates, merges), any size | Fresh `opus` subagent that did not write the change | Conserve mode: `bin/codex-review`, plus the main session, started on Opus (ask the user for one if it is not), reads the diff itself | Subscription |
 | Second opinion on a real decision (merge or not, which build, a design fork) | Subagent with `model: "fable"`; say where it disagrees. Skip for small choices | In conserve mode, or where Fable needs usage credits, skip it and say so | Subscription (Fable uses the limits faster) |
 | Searches and mechanical edits against a known list | Haiku subagent (`Explore` for searches) | Main session | Subscription |
 | Long test/e2e/integration log triage | grep for the failure, then read only the matching ranges | — | Free |
@@ -90,21 +90,18 @@ allowed.
 - Probe each tool with a known-answer prompt before relying on it. Check both
   the exit status and the answer.
 - For Codex, use `codex exec --sandbox read-only "Reply exactly CODEX_OK and 2+2"`
-  and require `CODEX_OK 4`. Probe `claude-review` with
-  that same planted-bug contract and prompt before relying on the reviewer.
+  and require `CODEX_OK 4`. Before relying on
+  `claude-review`, run it on a small diff with a planted bug and require it to
+  report the bug.
 - If Codex is out of budget, use the table's fallback and tell the user.
 - The local Qwen model (`:8080`, `qwen-triage`) is paused: don't use it for
   review, triage or edits until the user turns it back on.
 - Treat every reviewer finding as a claim to verify against the code.
-- Every code change gets an adversarial review by a reviewer that did not write
-  it. Give reviewers the contract and diff, never the author's conclusion.
-- A small fix gets one round: fix, rerun the tests, done. Security, money, data
-  or large changes get a second look. Never more than two rounds.
+- How many review rounds, and what a reviewer is given: `pre-pr-review` and
+  `agent-brief`.
 - Weekly usage is the "all models" figure the SessionStart hook reports. Codex
   goes first only above 80%: below that, Sonnet subagents can run the live
   checks (servers, ports, the dev environment) that Codex's sandbox cannot.
-- The reviewer finds; Opus (the main session or its `opus`
-  subagent) gives the workflow-determinism and trust-boundary verdicts.
 
 ## Scripts
 
@@ -117,26 +114,11 @@ Run scripts from the installed skill or this checkout:
 | `bin/claude-review` | `claude-review <worktree> <label> <contract-file>... <out-file>` |
 | `bin/usage-check` | `usage-check` |
 
+`bin/codex-review` reviews a live worktree against contract files. The
+`codex-review` skill is a different thing (redacted copy, shared-plan guard),
+used when a project rule or the user asks for a Codex review.
+
 `codex-review` and `claude-review` save the diff beside the report as
 `<out-file>.diff`. Claude review requires the API key in
 `~/.config/anthropic/api_key`; it refuses to run without it rather than charge
 the subscription.
-
-## Flow
-
-```text
-decided implementation brief -> weekly usage <= 80%: Sonnet subagent
-                             -> weekly usage >  80%: Codex
-                                (Sonnet subagent if Codex is unavailable, below 84%)
-                             -> verify diff and checks
-
-diff -> weekly usage <= 80%: Sonnet review subagent
-     -> weekly usage >  80%: Codex review
-        (Claude API review if Codex is unavailable)
-
-trust-boundary diff -> fresh Opus subagent -> Opus triages
-real decision -> Fable subagent -> main session decides and names the disagreement
-long log -> grep for the failure -> read the matching ranges
-quick fact -> WebSearch
-workflow, design, verdicts, merge -> Opus: main session or an opus subagent
-```

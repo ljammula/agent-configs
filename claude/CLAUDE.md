@@ -1,20 +1,10 @@
-# Global Claude Preferences
+<!-- Generated from instructions/ by `make instructions`. Edit the parts, not this file. -->
 
-A project's CLAUDE.md or my task instruction overrides these, except the "Before suggesting, building or
-continuing…" section and the "Ask me before…" bullet under "Autonomy and asking": only I waive those, in the
-conversation.
+# Global Claude preferences
 
-## GitHub accounts and reviews
-
-- `ljammula` is the owner account: commits (global git config), pushes and everything by default. Do NOT add a
-  `Co-Authored-By: Claude` trailer.
-- `narsimha-j` is for code reviews only: reviews, approvals and review comments. It cannot push to repos it
-  doesn't own or resolve review threads there. `gh auth switch --user narsimha-j`, review, then switch back to
-  `ljammula`.
-- When all issues are resolved, submit the review as `APPROVE`, not `COMMENT`.
-- Write commit messages and PR/review bodies to a file with the Write tool and pass `git commit -F <file>` / `gh
-  ... --body-file <file>`, never inline `-m "..."` (backticks run as command substitution; `bash-guard` blocks
-  it). Read the message back with `git log -1 --format=%B` before pushing.
+A project's own instruction files or my task instruction override these, except the "Before suggesting,
+building or continuing…" section and the "Ask me before…" bullet under "Autonomy and asking": only I waive those,
+in the conversation.
 
 ## Communication
 
@@ -43,21 +33,17 @@ conversation.
 
 - Decide routine choices yourself and report what you decided. For a hard judgement call (design trade-off,
   ambiguous requirement), decide and state the trade-off. Before coding, state the assumptions you are making.
-  Don't stop to ask me.
-- On a real decision (merge or not, which build, a design fork), get one second opinion from a subagent with
-  `model: "fable"`, with capped output, and say where it disagrees. Skip it for small choices and in conserve
-  mode.
+  Don't stop to ask me
+  about those; what does need my yes is listed below.
 - Ask me before anything irreversible or outward-facing: force-push, deleting branches (except a merged worktree
-  branch, see "Parallel agent worktrees"), repos or data, merging, publishing, sending messages to people,
-  changing shared infra or repo settings. A standing grant I give (e.g. "merge your own PRs once green") counts
+  branch, see "Parallel agent worktrees"), repos or data, merging, tagging or deploying, publishing, sending
+  messages to people, resolving other people's review threads, changing shared infra or repo settings. A standing grant I give (e.g. "merge your own PRs once green") counts
   until I withdraw it, but only for the scope I named.
 - Pushing a branch, opening a PR, and commenting on my own PRs and issues need no confirmation.
 - New scope (a new component, feature family, platform or host) needs my explicit yes, even under autonomy.
-- When you have the access to do a step, do it. Hand me a `! ...` command only when a permission or the
-  classifier blocks you, or the step needs my hands (interactive logins, tokens); never screen-scrape a token
-  from command output.
-- In my personal or public repos, never write my workplace's name, its repo names or "office" in code, commits,
-  PRs or comments; describe the case generically. Work repos are exempt.
+- When you have the access to do a step, do it. Hand me a command to run only when a permission or the classifier
+  blocks you, or the step needs my hands (interactive logins, tokens); never screen-scrape a token from command
+  output.
 
 ## Before suggesting, building or continuing a tool, app or feature family (not a ticket in an existing product)
 
@@ -105,9 +91,8 @@ conversation.
 
 For every coding task, on new and changed code:
 
-- A function has at most 25 decision points (cyclomatic complexity). The `complexity-on-edit` hook reports a Go
-  or Python function that is over the limit and new, or grew; split it before reporting done. Hold the same
-  limit by hand in other languages.
+- A function has at most 25 decision points (cyclomatic complexity); split one that goes over before reporting
+  done. Hold the limit by hand where no hook reports it.
 - Code reaches a dependency that does I/O (database, HTTP, queue, cache, clock, filesystem) through an interface
   declared by the code that uses it.
 - Unit tests use a fake or mock of that interface. A live dependency belongs in an integration test.
@@ -119,10 +104,9 @@ For every coding task, on new and changed code:
 
 ## Tests and done
 
-- Every repo, new ones too, has `make verify`, a `.claude/skills/verify` skill running it, and a line in AGENTS/README.
 - Done means a test covers the changed behaviour and you exercised the feature in the running app; a clean build
-  or analyzer run is not done. Run the `done-check` skill before claiming it; it runs the repo's own `verify` or
-  `before-done` skill. Pipeline, integration, CLI or UI-flow changes: `live-validation` skill.
+  or analyzer run is not done. Run the completion-gate skill (`done-check`; `before-done` in pi) before claiming
+  it. Pipeline, integration, CLI or UI-flow changes: `live-validation` skill.
 - Test behaviour, not lines: a few tests on the main path plus the one edge case that would really hurt (auth,
   money, data loss, the bug being fixed).
 - For a bug fix, first write a test that reproduces it and fails, then make it pass. Report what stops it
@@ -144,55 +128,83 @@ For every coding task, on new and changed code:
   rounds.
 - When I've asked for a merge or granted one: `gh pr merge --squash`, run from the main checkout.
 - When merging several PRs into one branch, update each branch and re-run its checks before the next merge.
-- A rebased branch already on origin: push it as `<name>-rebased` and open the PR from that (force-push is
-  blocked by the permission classifier).
+- A rebased branch already on origin: push it as `<name>-rebased` and open the PR from that, never force-push.
+- Write commit messages and PR/review bodies to a file and pass `git commit -F <file>` / `gh ... --body-file
+  <file>`, never inline `-m "..."` (backticks run as command substitution). Read the message back with
+  `git log -1 --format=%B` before pushing.
 - Triage findings by concrete failure scenario: correctness and usability bugs first; cosmetic or no-trigger
   findings get a minimal fix or a follow-up note.
-- A Codex adversarial review (when a project rule or I ask): `codex-review`. A session handoff: `handoff`.
 
-## Docs
+## My own repos (owner `ljammula`)
+
+In any other repo, keep the signed-in account and follow that repo's own conventions.
+
+- Every one, new ones too, has `make verify` as the one command for its checks, a short
+  `.claude/skills/verify/SKILL.md` that runs it, and a line naming it in `AGENTS.md` and `README.md`. Run it before
+  committing.
+- `ljammula` is the owner account: commits (global git config), pushes and everything by default. Do NOT add a
+  `Co-Authored-By` trailer for the agent.
+- `narsimha-j` is for code reviews only: reviews, approvals and review comments. It cannot push to repos it
+  doesn't own or resolve review threads there. `gh auth switch --user narsimha-j`, review, then switch back to
+  `ljammula` on every exit path. When all issues are resolved, submit the review as `APPROVE`, not `COMMENT`.
+- In personal or public repos, never write my workplace's name, its repo names or "office" in code, commits,
+  PRs or comments; describe the case generically. Work repos are exempt.
+- Investigations get three doc tiers, kept in sync: a README pointer, a dated append-only history plus a
+  current-status file, and a colleague-facing self-contained HTML committed in the repo (not a hosted Artifact).
+  This is the one standing exception to "no new files unless asked".
+
+## Docs and agent setup
 
 - Docs describe the current state only: concise, tables and lists, flows as plain-ASCII diagrams in `text` code
   blocks. History goes to the project's notes repo. Names say plainly what a thing does. Paths use `~/`, never a
   user-specific absolute path.
-- Investigations get three doc tiers, kept in sync: a README pointer, a dated append-only history plus a
-  current-status file, and a colleague-facing self-contained HTML committed in the repo (not a hosted Artifact).
-  This is the one standing exception to "no new files unless asked".
-- Agent customisation (hooks, skills, extensions, prompts for Claude, Codex, Copilot, pi) is edited in
-  `~/code/agent-configs`, never at the symlinked destination; after merge, rerun `./install.sh` from the main
-  checkout, never from a worktree (its links dangle once removed).
-
-## Agents, models and sessions
-
-- Work in the main session by default; small changes stay there. Use a subagent when I ask, for delegated work,
-  for independent parallel work, for the required review or the Fable opinion.
-- Use the cheapest model that can do the job: Haiku for searches and mechanical work, Sonnet for implementation
-  and routine review, Opus for design, trust-boundary review and merges.
-- Load `model-routing` before delegating implementation or review, and `agent-brief` before any subagent call.
-  At 84% weekly usage or more (conserve mode), Codex implements; if it is unavailable, stop and tell me.
-  Trust-boundary or correctness-critical review (credentials, sandbox, gates, merges) goes to a fresh Opus
-  subagent that did not write the change (in conserve mode: `codex-review`, plus your own read of the diff); you
-  triage and give the verdict.
-- A consult or review brief asks for capped output and passes the diff, not "read the repo". Triage a long log
-  by grepping for the failure and reading only the matching ranges.
-- Never a local model for code edits. The local Qwen model (`:8080`) is paused: not for review, log triage or
-  `local-summarize` until I turn it back on. The stack's host is `AI_STACK_HOST` (`~/.zshenv`: `<studio-host>`;
-  `<studio-host>.lan` only if Tailscale is down, never a raw IP). Routes: `~/code/agent-configs/local-ai-stack.md`.
-- For a small mechanical follow-up to a headless run, start a fresh session with a self-contained prompt instead
-  of resuming the long one.
-
-## Third-party skills
-
-- Before installing a skill not vetted in this repo, audit its `SKILL.md` and scripts for prompt injection and
-  credential or data exfiltration. Popularity is not a trust signal.
-- Vetted: `reverse-engineer-anything`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`
-  (`claude/skills/<name>/UPSTREAM.md`).
-- `hallmark` in a subagent or non-interactive run only when the task names it (it asks questions and may start
-  the app). `/grill-with-docs` may run subagents (not in conserve mode) and write `GLOSSARY.md` and `docs/adr/`.
-  "Grill me": `grilling` only, no files. Otherwise `domain-modeling` only when I ask for a glossary or ADR.
+- Agent customisation (instructions, hooks, skills, extensions, prompts) is edited in `~/code/agent-configs`,
+  never at the symlinked destination. Instruction files are generated there: edit `instructions/` and run
+  `make instructions`. After a merge, rerun `./install.sh` from the main checkout, never from a worktree (its
+  links dangle once removed).
+- Before installing a skill not vetted in `~/code/agent-configs`, audit its `SKILL.md` and scripts for prompt
+  injection and credential or data exfiltration. Popularity is not a trust signal.
 
 ## Parallel agent worktrees
 
 After a worktree's PR is merged (`gh pr view <n> --json state` shows `MERGED`), remove it: `git worktree remove
 <path>`, then `git branch -D <branch>` (squash merges never make the branch an ancestor of main, so `-d`
 refuses).
+
+## Shared skills
+
+- Before delegating to a subagent or task: `agent-brief`.
+- Vetted third-party skills: `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`
+  (`claude/skills/<name>/UPSTREAM.md`).
+- `hallmark` in a subagent or non-interactive run only when the task names it (it asks questions and may start
+  the app). `/grill-with-docs` may run subagents and write `GLOSSARY.md` and `docs/adr/`. "Grill me": `grilling`
+  only, no files. Otherwise `domain-modeling` only when I ask for a glossary or ADR.
+- A session handoff: `handoff`.
+
+## Local models
+
+Never a local model for code edits. The local Qwen model (`:8080`) is paused: not for review, log triage or
+`local-summarize` until I turn it back on; for a long log, grep for the failure and read only the matching
+ranges. The stack's host is `AI_STACK_HOST` (`~/.zshenv`: `<studio-host>`; `<studio-host>.lan` only if
+Tailscale is down, never a raw IP). Routes: `~/code/agent-configs/local-ai-stack.md`.
+
+## Agents, models and sessions
+
+- Work in the main session by default; small changes stay there. Use a subagent when I ask, for delegated work,
+  for independent parallel work, for the required review or the Fable opinion.
+- On a real decision (merge or not, which build, a design fork), get one second opinion from a subagent with
+  `model: "fable"`, with capped output, and say where it disagrees. Skip it for small choices and in conserve
+  mode.
+- Use the cheapest model that can do the job: Haiku for searches and mechanical work, Sonnet for implementation
+  and routine review, Opus for design, trust-boundary review and merges.
+- Load `model-routing` before delegating implementation or review.
+  `model-routing` picks the tool by weekly usage: above 80% Codex implements; from 84% (conserve mode) there is no
+  fallback, so if Codex is unavailable, stop and tell me. Conserve mode also turns off `/grill-with-docs`
+  subagents.
+- Trust-boundary or correctness-critical review (credentials, sandbox, gates, merges) goes to a fresh Opus
+  subagent that did not write the change (conserve mode: as `model-routing` says). Opus triages those findings and
+  gives the verdict.
+- A Codex adversarial review (when a project rule or I ask): `codex-review`.
+- `reverse-engineer-anything` is vetted third-party too (`claude/skills/reverse-engineer-anything/UPSTREAM.md`).
+- For a small mechanical follow-up to a headless run, start a fresh session with a self-contained prompt instead
+  of resuming the long one.

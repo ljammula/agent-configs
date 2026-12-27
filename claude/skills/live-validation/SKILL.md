@@ -29,9 +29,10 @@ commands, targets and gotchas.
    instead of assuming. A stale hostname or DNS entry looks exactly like a
    dead service; try the alternate route before calling it down. Then do one
    small scoped run before the big one.
-3. **Script it.** One command (`make live-smoke`, `scripts/<name>-walk`) that
-   drives the real entry point end to end and reports pass/fail per step. Keep
-   it out of the fast unit suite; it needs real services and takes minutes.
+3. **Script what will run again.** Reuse the repo's live-run command. Add one
+   (`make live-smoke`, `scripts/<name>-walk`) only for a path that will be
+   re-run: it drives the real entry point end to end and reports pass/fail per
+   step, outside the fast unit suite. Otherwise run the steps by hand.
 4. **Run the user's path, not yours.** Start from what a user would type or
    click: copy-paste every command the help text, README, or error message
    tells them to run. A documented command, flag, or target that doesn't exist
@@ -53,7 +54,7 @@ commands, targets and gotchas.
    single-instance dependency (local model server, device, shared DB),
    including runs started by parallel agents or subagents.
 
-Done when the scripted run passes on the current commit and the write-up exists.
+Done when the live run passes on the current commit and the write-up exists.
 
 ## Exit bars
 
@@ -88,6 +89,7 @@ natural stopping point.
 
 Launch long runs through your tool's own background mechanism (in Claude Code,
 the Bash tool's `run_in_background: true`), not a shell `&` on top of it. Verify the real process by PID or container, not by the tool's
-"completed" status. On failure, read the actual log or exception before
+"completed" status. A subagent runs them in the foreground instead
+(`agent-brief`). On failure, read the actual log or exception before
 theorising; if the failure left no evidence (empty log, lost artifact), fix
 that first.

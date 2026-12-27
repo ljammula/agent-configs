@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse on Agent: refuse a call that names no model (subagents inherit Opus on this Mac).
+# PreToolUse on Agent: refuse a call that names no model, so the tier is chosen per call (model-routing).
 # Allowed without one: Explore (its own Haiku frontmatter) and fork (always runs on the parent's model).
 input=$(cat)
 model=$(printf '%s' "$input" | /usr/bin/python3 -c 'import json,sys; d=json.load(sys.stdin).get("tool_input") or {}; print(d.get("model") or "")')

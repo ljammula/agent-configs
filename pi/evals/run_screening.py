@@ -36,7 +36,7 @@ PROVIDER_EXTENSION = PI_ROOT / "extensions" / "ai-stack-local.ts"
 INSTALLED_AGENT_DIR = Path.home() / ".pi" / "agent"
 # Swapped 2026-08-21: :8080 now serves the mtplx runtime's
 # Qwen3.8-27B-MTPLX-Optimized-Quality, not the prior dedicated 8-bit mlx-vlm
-# instance -- see local-ai-stack.md's ":8080 swap to mtplx" section.
+# instance -- see research/local-ai-stack-history.md's ":8080 swap to mtplx" section.
 # Since 2026-10-15 the backend is Qwen3.8-Flash-Next on Strata, listed by the
 # proxy as "qwen38-flash-next" (2026-11-01).
 # AI_STACK_MODEL_ID overrides (must match extensions/ai-stack-local.ts).

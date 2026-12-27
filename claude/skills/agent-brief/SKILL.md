@@ -1,8 +1,8 @@
 ---
 name: agent-brief
 description: >
-  Write the brief for a subagent and pick its model tier. Use before any Agent
-  call that delegates implementation, debugging, validation, or review, and
+  Write the brief for a subagent and pick its model tier. Use before delegating
+  implementation, debugging, validation, or review to a subagent or task, and
   when a delegated agent goes idle without finishing.
 ---
 
@@ -10,8 +10,14 @@ description: >
 
 ## Model tier
 
-Pick it from "Cheapest model that can do the job" in the `model-routing`
-skill, and name it on every Agent call.
+Name it on every delegation. In Claude Code, `model-routing` has the ids,
+prices and fallbacks.
+
+| Work | Tier |
+|---|---|
+| Searches, mechanical edits against a known list, log summaries, status polling | cheapest capable (e.g. Haiku) |
+| Implementation from a decided design; "reproduce → read log → patch → rebuild → rerun" loops; routine review (wiring, tests, docs, deletions, UI) | mid-tier (e.g. Sonnet) |
+| Design, review of trust-boundary or correctness-critical code (credentials, sandbox/relay, gates, workflow determinism), merge-conflict resolution, final PR judgement | strongest (e.g. Opus); never downgrade |
 
 ## Brief contents
 
@@ -33,7 +39,7 @@ A brief is complete when a fresh agent could finish without asking a question:
    committing and the slow or race variant once before merge. Judge a run by
    its exit status, never by a `head`-truncated grep of its output.
 4. **Foreground rule**, verbatim: "Run tests and any long command in the
-   FOREGROUND with a 600000 ms timeout on the Bash call; do not use a
+   FOREGROUND with a 600000 ms timeout (or the tool's longest); do not use a
    background monitor. To wait on external state, use a foreground `until`
    loop with `sleep`."
 5. **Shared resources** — name any single-instance resource the agent will hit
@@ -64,9 +70,11 @@ accepting delegated work:
 
 ## Delegating to Codex CLI
 
-Follow `model-routing` for implementation routing and its `codex-implement`
-script. Codex cannot commit in a git worktree because `.git` is outside its
-`workspace-write` root; read and verify its result in the main session.
+In Claude Code, `model-routing` says when, through its `codex-implement` script.
+Elsewhere, only when the user asks: confirm budget first, then
+`codex exec -C <dir> --sandbox workspace-write` with a self-contained brief.
+Codex cannot commit in a git worktree because `.git` is outside its
+`workspace-write` root; read its diff and rerun the tests yourself.
 
 ## Running several agents
 
@@ -81,8 +89,9 @@ script. Codex cannot commit in a git worktree because `.git` is outside its
 - Don't route reviews through a single-instance local model: one round takes
   20+ minutes and reviews queue behind each other.
 - Each implementation agent works in its own worktree and branch. After its
-  branch merges (`git merge-base --is-ancestor <branch> main`), remove it with
-  `git worktree remove <path>` and `git branch -d <branch>`. The auto-mode
+  PR is merged (`gh pr view <n> --json state` shows `MERGED`), remove it with
+  `git worktree remove <path>` and `git branch -D <branch>` (a squash merge
+  never makes the branch an ancestor of main, so `-d` refuses). The auto-mode
   classifier blocks *bulk* removal; hand the user a ready `! ...` command for
   that.
 - Merge from the main checkout. `gh pr merge --delete-branch` inside a worktree
@@ -91,7 +100,7 @@ script. Codex cannot commit in a git worktree because `.git` is outside its
 ## Stall recovery
 
 An idle message saying it is "waiting for the monitor/background task" is a
-stall. Check whether the command is still running (`ps aux | grep '[g]o test'`
+stall (Copilot: see `/tasks`). Check whether the command is still running (`ps aux | grep '[g]o test'`
 or equivalent). If nothing is running and the worktree is dirty, send the exact
 foreground command to run next.
 
