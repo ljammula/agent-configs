@@ -31,7 +31,7 @@ Always use the `karpathy-guidelines` skill by default for coding tasks in every 
 - Agent customisation is edited in `~/code/agent-configs`, never at the
   symlinked destination.
 
-## Local models and search
+## Local models
 
 Do not delegate code edits to a local model via Aider: benchmarked in
 `~/code/local-model-bench`, that path cost more cloud tokens than editing solo
@@ -41,7 +41,7 @@ The local Qwen model (`:8080`) is paused: don't use it for review, log triage
 or edits until the user turns it back on. For long logs, grep for the failure
 and read only the matching ranges.
 
-The stack's host is `AI_STACK_HOST`, set to `<studio-host>` (the Tailscale
+The local AI stack's host is `AI_STACK_HOST`, set to `<studio-host>` (the Tailscale
 MagicDNS name) in `~/.zshenv`; use the full
 `<studio-host>.<tailnet>.ts.net` where Tailscale's resolver isn't the active
 nameserver, and `<studio-host>.lan` only if Tailscale is down, never a raw IP.
