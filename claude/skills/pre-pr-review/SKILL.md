@@ -17,12 +17,12 @@ is in [references/why.md](references/why.md).
 1. **Diff pass, sized by risk.** Trust-boundary or correctness-critical code
    (credentials, sandbox/relay, gates, state machines, workflow determinism):
    the strongest review pass on the strongest model (Claude: Opus), by a reviewer with a fresh
-   context, never the session that wrote the code (Claude Code: `/code-review
-   high`). Routine changes (wiring, tests, docs, deletions, UI): one
+   context, never the session that wrote the code (Claude Code: a fresh subagent
+   with `model: "opus"`, or `/code-review high` from an Opus session). Routine changes (wiring, tests, docs, deletions, UI): one
    mid-tier review agent (Claude: Sonnet) with a review brief (the checks to
    make, file:line and failure scenario per finding, a word cap), or a
    medium-effort pass (Claude Code: `/code-review --level medium`; Codex: `codex
-   review` when budget allows). Give a reviewer agent the diff (or
+   -c model="gpt-6.2-sol" review` when budget allows). Give a reviewer agent the diff (or
    document) and the contract it must meet (spec, invariants, sources), never
    your own conclusion or reasoning: a reviewer handed the author's claim tends
    to confirm it. Fix every finding with a concrete failure scenario.

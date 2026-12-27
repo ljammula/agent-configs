@@ -32,7 +32,7 @@ Run the model-routing script and fixture checks with `bash tests/model-routing/t
 tests; `make verify-pi` runs the pi extensions' tests.
 
 Default models when none is named: Claude Code uses `sonnet` (`claude/settings.json`); Codex uses `gpt-6-luna`,
-which `install.sh` writes into `~/.codex/config.toml`.
+which `install.sh` writes into `~/.codex/config.toml` on every run.
 
 Idempotent and safe to rerun anytime (e.g. after pulling new skills). Skill
 directories are symlinked whole — not just `SKILL.md` — so a skill's
