@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "matcher": "Bash",
+        "bash": "bash \"$HOME/.copilot/hooks/bash-guard.sh\""
+      },
+      {
+        "type": "command",
+        "matcher": "Bash",
+        "bash": "/usr/bin/python3 \"$HOME/.copilot/hooks/done-gate.py\"",
+        "timeoutSec": 900
+      }
+    ]
+  }
+}

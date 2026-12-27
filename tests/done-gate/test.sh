@@ -158,10 +158,105 @@ for url in git@github.com:ljammula/x.git ssh://git@github.com/ljammula/x https:/
   expect "gated: $url" 2 bad "gh pr create --fill"
 done
 
+ci() { mkdir -p "$T/$1/.github/workflows" && printf '%b' "$2" >"$T/$1/.github/workflows/gate.yml" && git -C "$T/$1" add -A && git -C "$T/$1" commit -qm ci; }
+# agent.trust and agent.verify choose the repo and the command.
+cfg() { git -C "$T/$1" config --local "${@:2}"; }
+repo work someoneelse 1
+cfg work agent.verify "echo mine >>../work.runs; true"
+expect "agent.verify opts a repo in and replaces the check" 0 work "git push origin main"
+count "its own command ran, not check.sh" work 1
+git -C "$T/work" commit -q --allow-empty -m two
+cfg work agent.verify "false"
+expect "a failing agent.verify blocks" 2 work "git push origin main"
+cfg work --unset agent.verify
+cfg work agent.trust true
+expect "agent.trust opts in with the default check" 2 work "git push origin main"
+repo stamped ljammula 0
+expect "stamp the default check" 0 stamped "git push origin main"
+cfg stamped agent.verify "false"
+expect "a changed command is run again for the same commit" 2 stamped "git push origin main"
+cfg bad agent.trust false
+expect "agent.trust false turns an owned repo off" 0 bad "git push origin main"
+cfg bad --unset agent.trust
+cfg none agent.trust true
+expect "opted in with no check blocks" 2 none "git push origin main"
+cfg none --unset agent.trust
+
+# Agents cannot choose their own check.
+for command in "git config agent.verify true" "git config --local agent.trust false" \
+  "git config set agent.verify true" "git config --unset agent.verify" "git config --add agent.verify true" \
+  "git config --remove-section agent" "git config --edit" "git -C $T/good config agent.verify true" \
+  "bash -c 'git config agent.verify true'" "printf '[agent]' >> .git/config" "echo x | tee -a .git/config" \
+  "sed -i s/a/b/ .git/config" "cp other $T/good/.git/config" "echo abc >> .git/done-gate-passed"; do
+  expect "refused: $command" 2 good "$command"
+done
+for command in "git config agent.verify" "git config --get agent.verify" "git config --local --list" \
+  "git config get agent.trust" "git config user.name x" "cat .git/config" "grep agent .git/config"; do
+  expect "allowed: $command" 0 good "$command"
+done
+
+# A workflow leaves the PR to CI only when it runs the same check.
+repo lint ljammula 1
+printf 'verify:\n\t@false\n' >"$T/lint/Makefile" && rm -r "$T/lint/scripts"
+ci lint 'on:\n  pull_request:\njobs:\n  g:\n    steps:\n      - run: make lint\n      # run: make verify\n'
+expect "a PR workflow running another target does not cover" 2 lint "gh pr create --fill"
+
+# Merges. A stand-in gh answers from files.
+mkdir -p "$T/bin"
+cat >"$T/bin/gh" <<'GH'
+#!/bin/sh
+case "$1 $2" in
+  "pr view") cat "$GH_FAKE/view" ;;
+  "pr checks") cat "$GH_FAKE/checks" 2>/dev/null || exit 1 ;;
+esac
+GH
+chmod +x "$T/bin/gh"
+export GH_FAKE="$T" PATH="$T/bin:$PATH"
+# pr <repo> <commit>: what gh says about the PR.
+pr() { printf '{"headRefOid":"%s","url":"https://github.com/ljammula/%s/pull/7"}' "$(git -C "$T/$1" rev-parse "$2")" "$1" >"$T/view"; }
+repo merge ljammula 0
+git -C "$T/merge" switch -q -c feat && git -C "$T/merge" commit -q --allow-empty -m feature
+expect "PR opened from the branch is recorded" 0 merge "gh pr create --fill"
+git -C "$T/merge" switch -q main
+pr merge feat
+expect "merge from main of a recorded head" 0 merge "gh pr merge 7 --squash"
+count "without running it again" merge 1
+git -C "$T/merge" switch -q feat && git -C "$T/merge" commit -q --allow-empty -m more
+git -C "$T/merge" switch -q main
+pr merge feat
+expect "an unchecked head is blocked" 2 merge "gh pr merge --squash 7"
+git -C "$T/merge" switch -q feat
+expect "checked out, so the check runs" 0 merge "gh pr merge 7 -s"
+count "and it ran" merge 2
+git -C "$T/merge" switch -q main
+git -C "$T/merge" worktree add -q "$T/wt" -b wt && git -C "$T/wt" commit -q --allow-empty -m wt
+mkdir -p "$T/wt/scripts"
+expect "a pass in a worktree counts in the main checkout" 0 wt "gh pr create --fill"
+pr merge wt
+expect "merge of the worktree's head" 0 merge "gh pr merge 7"
+expect "push then merge in one command" 2 merge "git push origin wt && gh pr merge 7"
+expect "a PR of another repo" 2 merge 'gh pr merge 7'"$(printf '{"headRefOid":"%s","url":"https://github.com/x/y/pull/7"}' "$(git -C "$T/merge" rev-parse HEAD)" >"$T/view")"
+printf 'no' >"$T/view"
+expect "gh cannot say" 2 merge "gh pr merge 7"
+expect "--disable-auto is not a merge" 0 merge "gh pr merge --disable-auto 7"
+
+repo cimerge ljammula 1
+ci cimerge 'on:\n  pull_request:\njobs:\n  g:\n    steps:\n      - run: ./scripts/check.sh\n'
+git -C "$T/cimerge" switch -q -c feat && git -C "$T/cimerge" commit -q --allow-empty -m f
+git -C "$T/cimerge" switch -q main
+pr cimerge feat
+printf '[{"bucket":"pass"},{"bucket":"skipping"}]' >"$T/checks"
+expect "green CI lets it merge" 0 cimerge "gh pr merge 7"
+printf '[{"bucket":"pass"},{"bucket":"pending"}]' >"$T/checks"
+expect "pending CI does not" 2 cimerge "gh pr merge 7"
+printf '[{"bucket":"skipping"}]' >"$T/checks"
+expect "all skipped does not" 2 cimerge "gh pr merge 7"
+rm "$T/checks"
+expect "no checks reported does not" 2 cimerge "gh pr merge 7"
+
 printf 'not json' | "$PYTHON" "$HOOK" >/dev/null 2>&1; [ $? = 2 ] && echo "ok bad input blocks" || { echo "FAIL bad input"; failed=1; }
 
 # Where CI checks pull requests, only the push to main is gated.
-ci() { mkdir -p "$T/$1/.github/workflows" && printf '%b' "$2" >"$T/$1/.github/workflows/gate.yml" && git -C "$T/$1" add -A && git -C "$T/$1" commit -qm ci; }
 repo ci ljammula 1
 ci ci 'on:\n  pull_request:\njobs:\n  g:\n    steps:\n      - run: ./scripts/check.sh\n'
 expect "CI covers a PR" 0 ci "gh pr create --fill"

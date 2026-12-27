@@ -1,13 +1,14 @@
 # agent-configs
 
-Agent instructions and skills used on this machine, for Claude Code, Codex, GitHub Copilot CLI and pi.
+Agent instructions, skills and hooks for Claude Code, Codex, GitHub Copilot CLI and pi, the same on every machine.
 
 ## One source, several agents
 
 | Thing | Edit | Each agent gets |
 |---|---|---|
-| Instructions | `instructions/`: `core.md` (all agents), `shared-skills.md`, `local-models.md`, `claude.md`, `pi.md`; then `make instructions` | Its own generated file (`claude/CLAUDE.md`, `codex/AGENTS.md`, `copilot/copilot-instructions.md`, `pi/AGENTS.md`). `make verify` fails if one differs from its parts |
-| Skills | `claude/skills/` | Links made by `install.sh`; Claude and Copilot get the same set, except the Claude-only ones below |
+| Instructions | `instructions/`: `core.md` (all agents), `shared-skills.md`, `claude.md`, `pi.md`, and the personal parts `personal.md`, `local-models.md`, `pi-local.md`; then `make instructions` | Its own generated file (`claude/CLAUDE.md`, `codex/AGENTS.md`, `copilot/copilot-instructions.md`, `pi/AGENTS.md`), and one in `work/` without the personal parts. `make verify` fails if one differs from its parts |
+| Skills | `claude/skills/` | Links made by `install.sh`; every agent gets the same list, except the Claude-only ones below |
+| Hooks | `claude/hooks/bash-guard.sh`, `done-gate.py` | The same two scripts: Claude's `settings.json`, `codex/hooks.json`, `copilot/hooks.json`, and `pi/extensions/publish-gate.ts` |
 
 
 Research records from the pi.dev harness and local-model work (status, dated
@@ -20,33 +21,73 @@ client rules.
 
 ## Install
 
-Prerequisite: clone `pi-harness-hardening` next to this repo, in the same
-parent directory. The `pi/` links are relative, so they break if it lives
-anywhere else:
-
-```text
-~/code/agent-configs
-~/code/pi-harness-hardening
-```
-
 ```bash
-./install.sh            # symlink managed config into Claude, Codex, Copilot, and Pi homes
-./install.sh --force     # also replace any existing file/dir at the target that isn't already linked here
+./install.sh                                    # all four agents, personal profile
+./install.sh --agents copilot,pi --profile work # a work machine
+./install.sh --force                            # also replace files at a target that are not links to this repo
+make check-hooks                                # prove each installed agent runs the hooks
 ```
 
-Run the model-routing script and fixture checks with `bash tests/model-routing/test.sh`, and the publish gate's with
-`bash tests/done-gate/test.sh`. `make verify` checks that the generated instruction files are current, then runs
-those with the instructions, learn, template, codex-review and codex-default tests; `make verify-pi` runs the pi extensions' tests.
+- `--agents` and `--profile` are remembered in this clone (`git config agent-configs.*`), so a plain
+  `./install.sh` repeats them.
+- `--profile work` leaves out, and removes if linked: the accounts, workplace rule and home-stack text,
+  Claude's personal settings (hooks stay), Codex's default model, the `ai-stack-local` and
+  `project-skill-overlay` pi extensions, and the Claude mods.
+- With pi selected, `pi-harness-hardening` must be cloned next to this repo, or the install stops
+  before changing anything (the `pi/` links are relative).
+- **Codex only:** it skips a new or changed hook until you trust it. Start `codex`, type `/hooks`, trust both.
+- If a hook file at a target is not this repo's, the install exits non-zero with `NOT GATED`.
+
+`make check-hooks` runs each selected CLI against a local stand-in model, in a throwaway repo, with your
+installed hooks: no login and no tokens. `NOT PROVEN` (CLI missing or not drivable) counts as a failure.
 
 Default models when none is named: Claude Code uses `sonnet` (`claude/settings.json`); Codex uses `gpt-6-luna`,
-which `install.sh` writes into `~/.codex/config.toml` on every run.
+which `install.sh` writes into `~/.codex/config.toml` on every personal-profile run.
 
-Idempotent and safe to rerun anytime (e.g. after pulling new skills). Skill
-directories are symlinked whole — not just `SKILL.md` — so a skill's
-`scripts/` subdir and any future files in it are picked up automatically,
-with no separate sync step. Without `--force`, an existing real file/dir at
-a target path is left alone and reported as skipped, so it won't silently
-clobber machine-specific customizations.
+`make verify` checks that the generated files are current and runs the instructions, learn, template,
+codex-review, codex-default, done-gate, bash-guard, install and model-routing tests; `make verify-pi` runs
+the pi extensions' tests.
+
+Rerunning is safe (e.g. after pulling new skills). Skill directories are linked whole, so a skill's
+`scripts/` and new files are picked up. Without `--force`, a real file or folder at a target is left alone
+and reported as skipped.
+
+## The publish gate
+
+You never ask an agent to use it. Each agent's hook settings name `done-gate.py`, so the app runs it before
+every shell command; it acts only when the command publishes.
+
+```text
+agent runs: gh pr create
+  -> app calls done-gate first
+  -> done-gate runs the repo's check
+  -> fail: the command is blocked and the agent sees the output
+```
+
+Choose per clone, in your own terminal (an agent's attempt to set these is refused):
+
+```bash
+git config agent.verify "npm test"   # this repo's check; also opts the repo in
+git config agent.trust true          # opt in, using make verify
+git config agent.trust false         # leave this repo alone
+git config --unset agent.verify      # back to the default check
+```
+
+| | |
+|---|---|
+| Gated repos | `agent.trust` decides; unset, `github.com` repos whose owner is in `DONE_GATE_OWNERS` (default `ljammula`), or any repo with `agent.verify` |
+| Check | `agent.verify`, else the first of `scripts/check.sh`, `make verify`, `make check` |
+| No check | Blocked in a repo you opted in; allowed, with a note, in one gated only by its owner |
+| Gated commands | `gh pr create` (not `--draft`), `gh pr ready`, `gh pr merge`, `git push` to `main`/`master` |
+| CI | Where a `pull_request` workflow runs that same check, opening a PR is left to CI |
+| Merge | Needs a recorded pass for the PR's head (any worktree), or green PR checks in such a repo, or that commit checked out |
+| Time limit | 14 minutes (`DONE_GATE_TIMEOUT`); longer blocks |
+
+It catches habits, not a determined workaround: `gh api`, aliases, scripts that push, a file tool editing
+`.git/config`, and a check rewritten to always pass are not seen.
+
+`bash-guard.sh` also runs in all four: it refuses backticks in inline commit or PR text, and a background
+command ending in `&`.
 
 ## What a repo needs
 
@@ -56,7 +97,7 @@ Needed in every repo:
 
 | Add | Read by | Watch for |
 |---|---|---|
-| `make verify`: the one command for every check | `done-check`, the `done-gate` hook | It must exit non-zero on any failure (no `\| tail`, no `\|\| true`) and must really run the tests: Go tests behind a build tag are skipped and the run still passes. A pass must also leave the tree clean, so ignore coverage and build output in git. The hook runs only the first of `scripts/check.sh`, `make verify`, `make check`, and finds a make target only in `Makefile`, on a line starting `verify:` or `check:` |
+| `make verify`: the one command for every check (or `git config agent.verify`) | `done-check`, the `done-gate` hook | It must exit non-zero on any failure (no `\| tail`, no `\|\| true`) and must really run the tests: Go tests behind a build tag are skipped and the run still passes. A pass must also leave the tree clean, so ignore coverage and build output in git. The hook finds a make target only in `Makefile`, on a line starting `verify:` or `check:` |
 | `.claude/skills/verify/SKILL.md` (copy `templates/verify/.claude/`): `make verify` plus any step it does not cover | `done-check`, `live-validation`; Claude and Copilot also list it as a repo skill | Codex does not list it; it reaches it through `done-check`. Do not name a repo skill `done-check` |
 | A line naming the command in `AGENTS.md` and `README.md` | Claude, Codex, Copilot | Claude Code skips `AGENTS.md` when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the repo or above it (your `~/.claude/CLAUDE.md` does not count): import it there with `@AGENTS.md` |
 
@@ -69,9 +110,7 @@ Only when you use that skill:
 | `handoff` | A notes repo, named in `AGENTS.md` or `README.md`, else `~/code/<project>-notes`; without one the handoff stays in chat |
 | `live-validation` | A real, disposable target to run against, and the notes repo for the dated record |
 
-The `done-gate` hook covers Claude Code only, and only `github.com` repos whose owner is in `DONE_GATE_OWNERS`
-(default `ljammula`). Where a `pull_request` workflow runs any `make` target or check script, it leaves PRs to CI,
-so that workflow must run the full check. `codex-review` redacts from a per-machine deny list such as
+In a CI-covered repo the `pull_request` workflow must run the full check, since PRs are left to it. `codex-review` redacts from a per-machine deny list such as
 `~/.config/agentic-engineering/leak-words.txt`, so set it up on each machine. A cloud session does not get these skills or hooks by itself: it has what the repo commits, unless its setup
 runs `install.sh`.
 
@@ -80,6 +119,8 @@ runs `install.sh`.
 ```
 agent-configs/
 ├── instructions/             # Parts of every agent's instruction file, and build.py that writes them
+├── work/                     # Generated: instruction files and Claude settings for --profile work
+├── scripts/check-hooks.py    # make check-hooks
 ├── local-ai-stack.md         # Current local model routes, performance, and client rules
 ├── research/                  # pi harness and local-model research records (not installed)
 ├── claude/                    # Claude Code (CLI) — ~/.claude/
@@ -92,14 +133,14 @@ agent-configs/
 │   │   ├── complexity-on-edit.sh # PostToolUse hook: reports an edited Go/Python function over 25 decision points (needs gocyclo, ruff)
 │   │   ├── usage-check.sh        # SessionStart hook: reports weekly usage and conserve mode
 │   │   ├── agent-needs-model.sh  # PreToolUse hook: refuses a subagent call that names no model
-│   │   └── done-gate.py          # PreToolUse hook: a repo's check must pass before publishing
+│   │   └── done-gate.py          # Shell hook for all four agents: a repo's check must pass before publishing
 │   ├── mods/                  # Claude Code mods (hooks modules), installed via the root .claude-plugin/marketplace.json
 │   │   ├── agent-configs-guard/ # Blocks edits through a symlink into this repo; names the source path
 │   │   ├── commit-guard/      # Requires git commit -F / gh --body-file; blocks a Co-Authored-By: Claude trailer
 │   │   └── gh-account-guard/  # push/merge/PR create as ljammula, gh pr review as narsimha-j
 │   └── skills/                # The one source of shared skills
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
-│       ├── before-done/       # Completion gate, installed as done-check for Claude and Codex (pi keeps its own)
+│       ├── before-done/       # Completion gate, installed as done-check for every agent
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
 │       ├── domain-modeling/   # Vendored from mattpocock/skills: GLOSSARY.md and ADRs, called by grill-with-docs
 │       ├── grill-with-docs/   # Vendored from mattpocock/skills: /grill-with-docs interview that writes the glossary and ADRs
@@ -113,10 +154,12 @@ agent-configs/
 │       └── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
 │
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
-│   └── AGENTS.md              # Global instructions (generated)
+│   ├── AGENTS.md              # Global instructions (generated)
+│   └── hooks.json             # Runs bash-guard and done-gate
 │
 ├── copilot/                   # GitHub Copilot CLI — ~/.copilot/
-│   └── copilot-instructions.md # Global instructions (generated)
+│   ├── copilot-instructions.md # Global instructions (generated)
+│   └── hooks.json             # Runs bash-guard and done-gate
 │
 └── pi/                        # pi coding agent — ~/.pi/agent/  (see pi/README.md)
     ├── AGENTS.md              # Global instructions, tuned for the local model (96K window)
@@ -126,6 +169,7 @@ agent-configs/
     │   ├── full-stack-dev.ts       # Generic autonomous plan/chunk/test/debug workflow
     │   ├── karpathy-guardrail.ts   # Appends karpathy rules to every system prompt
     │   ├── format-on-edit.ts       # Port of claude/hooks/format-on-edit.sh to tool_result
+    │   ├── publish-gate.ts         # Runs bash-guard and done-gate before pi's bash tool
     │   ├── searxng-search.ts       # web_search tool via local SearXNG (no cloud API key)
     │   ├── protected-paths.ts      # write/edit guard with realpath/symlink containment
     │   ├── external-effects.ts     # blocks deploy/publish/prod mutation without opt-in
@@ -154,8 +198,8 @@ agent-configs/
 
 | File/dir in repo | Symlink target |
 |---|---|
-| `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` |
-| `claude/settings.json` | `~/.claude/settings.json` |
+| `claude/CLAUDE.md` (work: `work/claude.md`) | `~/.claude/CLAUDE.md` |
+| `claude/settings.json` (work: `work/claude-settings.json`) | `~/.claude/settings.json` |
 | `claude/agents/Explore.md` | `~/.claude/agents/Explore.md` |
 | `claude/hooks/bash-guard.sh` | `~/.claude/hooks/bash-guard.sh` |
 | `claude/hooks/format-on-edit.sh` | `~/.claude/hooks/format-on-edit.sh` |
@@ -165,12 +209,14 @@ agent-configs/
 | `claude/hooks/done-gate.py` | `~/.claude/hooks/done-gate.py` |
 | `claude/skills/<name>/` (whole dir) | `~/.claude/skills/<name>` |
 | `claude/mods/<name>/` | Not linked: `claude plugin install <name>@agent-configs` from the folder marketplace `agent-configs` (this checkout) |
-| `codex/AGENTS.md` | `~/.codex/AGENTS.md` |
-| `claude/skills/<name>/` for the shared skills | `~/.codex/skills/<name>` |
-| `claude/skills/before-done/` | `~/.claude/skills/done-check`, `~/.codex/skills/done-check`, `~/.copilot/skills/done-check` |
-| `copilot/copilot-instructions.md` | `~/.copilot/copilot-instructions.md` |
-| `claude/skills/<name>/` for the shared and the Claude-and-Copilot skills | `~/.copilot/skills/<name>` |
-| `pi/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
+| `claude/hooks/bash-guard.sh`, `done-gate.py` | also `~/.codex/hooks/`, `~/.copilot/hooks/`, `~/.pi/agent/hooks/` |
+| `codex/hooks.json` | `~/.codex/hooks.json` |
+| `copilot/hooks.json` | `~/.copilot/hooks/agent-configs.json` |
+| `codex/AGENTS.md` (work: `work/codex.md`) | `~/.codex/AGENTS.md` |
+| `copilot/copilot-instructions.md` (work: `work/copilot.md`) | `~/.copilot/copilot-instructions.md` |
+| `pi/AGENTS.md` (work: `work/pi.md`) | `~/.pi/agent/AGENTS.md` |
+| `claude/skills/<name>/` for the shared skills | each selected agent's `skills/<name>` |
+| `claude/skills/before-done/` | each selected agent's `skills/done-check` |
 | `pi/extensions/<name>.ts`, `pi/extensions/<name>/` | `~/.pi/agent/extensions/<name>` |
 | `pi/prompts/<name>.md` | `~/.pi/agent/prompts/<name>.md` |
 | `pi/skills/<name>/` (whole dir) | `~/.pi/agent/skills/<name>` |
@@ -185,11 +231,10 @@ See [pi/README.md](pi/README.md) for details.
 
 | Skill | Agents | Source |
 |---|---|---|
-| `pre-pr-review`, `live-validation` | Claude, Codex, Copilot | `claude/skills/` |
-| `done-check` | Claude, Codex, Copilot | `claude/skills/before-done` (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source) |
-| `agent-brief`, `handoff`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling` | Claude, Copilot | `claude/skills/` |
+| `pre-pr-review`, `live-validation`, `agent-brief`, `handoff`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling` | All four | `claude/skills/` |
+| `done-check` | All four | `claude/skills/before-done` (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source) |
 | `model-routing`, `codex-review`, `reverse-engineer-anything` | Claude | `claude/skills/` |
-| `before-done` | pi | `pi/skills/before-done` |
+| `docs-verify`, `tdd`, `diagnosing-bugs`, `resolving-merge-conflicts`, `wiring-verify` | pi | `pi/skills/` |
 
 Of mattpocock/skills, only `grill-with-docs` and the two skills it calls
 (`grilling`, `domain-modeling`) are vendored here (see each UPSTREAM.md). The
@@ -207,19 +252,6 @@ Completion gate before reporting a task done: the repository's own `verify` or
 `before-done` skill, diff review, lint, format, tests, CI status and review
 threads. It lives in `claude/skills/before-done` but installs as `done-check`,
 because a personal skill hides a repository skill of the same name.
-
-### done-gate hook
-`claude/hooks/done-gate.py` runs a repository's `scripts/check.sh`,
-`make verify` or `make check` before `gh pr create`, `gh pr ready` or a push to
-`main`/`master`, and blocks the command if it fails or the tree is not
-committed. Only repositories whose `origin` owner is in `DONE_GATE_OWNERS`
-(default `ljammula`) on github.com; a repository with no check command is not
-gated. Branch
-pushes and draft PRs pass. Where a workflow already runs checks on pull
-requests, PRs are left to CI and only the push to `main` is gated. A command that commits or switches branch and then
-publishes is blocked, so the publish runs on its own. A check longer than 14
-minutes (`DONE_GATE_TIMEOUT`) blocks. `gh pr merge`, `gh api`, aliases and
-scripts that push are not seen: it catches habits, not a deliberate workaround.
 
 ### codex-review
 Adversarial Codex review of a finished change: a `git archive` copy with names

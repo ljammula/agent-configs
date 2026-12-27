@@ -27,7 +27,10 @@ test("installer removes managed DayTrix and stack-skill globals, installs portab
 	await assert.rejects(readlink(join(extensions, "continuation-nudge.ts")));
 	await assert.rejects(readlink(join(extensions, "co-change-suggest.ts")));
 	assert.equal(await readlink(join(skills, "tdd")), join(repo, "pi/skills/tdd"));
-	assert.equal(await readlink(join(skills, "before-done")), join(repo, "pi/skills/before-done"));
+	assert.equal(await readlink(join(skills, "done-check")), join(repo, "claude/skills/before-done"));
+	await assert.rejects(readlink(join(skills, "before-done")), { code: "ENOENT" });
+	assert.equal(await readlink(join(skills, "pre-pr-review")), join(repo, "claude/skills/pre-pr-review"));
+	assert.equal(await readlink(join(extensions, "publish-gate.ts")), join(repo, "pi/extensions/publish-gate.ts"));
 	assert.equal(await readlink(join(extensions, "quality-gate.ts")), join(repo, "pi/extensions/quality-gate.ts"));
 	assert.equal(await readlink(join(extensions, "stack-skill-overlay.ts")), join(repo, "pi/extensions/stack-skill-overlay.ts"));
 	// Both detectors ship on-by-default (progress-stall-guard.ts includes its
