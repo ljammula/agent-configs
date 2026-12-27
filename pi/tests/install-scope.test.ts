@@ -75,12 +75,14 @@ test("upgrading a machine with the current links removes before-done and local-s
 	assert.equal(await readlink(join(home, ".claude/hooks/done-gate.py")), join(repo, "claude/hooks/done-gate.py"));
 });
 
-test("upgrading removes the links to the retired local-search skill", async () => {
+test("upgrading removes the links to the retired local-search and local-summarize skills", async () => {
 	const home = await mkdtemp(join(tmpdir(), "pi-install-search-"));
 	const links = [
 		[join(home, ".claude/skills/local-search"), join(repo, "claude/skills/local-search")],
 		[join(home, ".codex/skills/local-search"), join(repo, "claude/skills/local-search")],
 		[join(home, ".pi/agent/skills/local-search"), join(repo, "pi/skills/local-search")],
+		[join(home, ".claude/skills/local-summarize"), join(repo, "claude/skills/local-summarize")],
+		[join(home, ".pi/agent/skills/local-summarize"), join(repo, "pi/skills/local-summarize")],
 	];
 	for (const [link, source] of links) {
 		await mkdir(dirname(link), { recursive: true });

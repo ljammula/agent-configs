@@ -81,7 +81,6 @@ agent-configs/
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
 │       ├── karpathy-guidelines/ # Not linked: instructions cover it; source of a learn/ concept
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
-│       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │       ├── model-routing/     # Routes implementation, review, log triage, and lookups by budget
 │       ├── pre-pr-review/     # Self-review passes before a PR + 2-round post-PR review cap
 │       └── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
@@ -164,7 +163,6 @@ See [pi/README.md](pi/README.md) for details.
 | `agent-brief`, `handoff`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling` | Claude, Copilot | `claude/skills/` |
 | `model-routing`, `codex-review`, `reverse-engineer-anything` | Claude | `claude/skills/` |
 | `before-done` | pi | `pi/skills/before-done` |
-| `local-summarize` | pi only; paused for Claude and Codex while the local Qwen model is off | `pi/skills/local-summarize` (a link into pi-harness-hardening); the other agents' copy waits in `claude/skills/` |
 
 Of mattpocock/skills, only `grill-with-docs` and the two skills it calls
 (`grilling`, `domain-modeling`) are vendored here (see each UPSTREAM.md). The
