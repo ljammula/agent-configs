@@ -48,6 +48,33 @@ with no separate sync step. Without `--force`, an existing real file/dir at
 a target path is left alone and reported as skipped, so it won't silently
 clobber machine-specific customizations.
 
+## What a repo needs
+
+The skills are installed per machine; each repo supplies its own checks.
+
+Needed in every repo:
+
+| Add | Read by | Watch for |
+|---|---|---|
+| `make verify`: the one command for every check | `done-check`, the `done-gate` hook | It must exit non-zero on any failure (no `\| tail`, no `\|\| true`) and must really run the tests: Go tests behind a build tag are skipped and the run still passes. A pass must also leave the tree clean, so ignore coverage and build output in git. The hook runs only the first of `scripts/check.sh`, `make verify`, `make check`, and finds a make target only in `Makefile`, on a line starting `verify:` or `check:` |
+| `.claude/skills/verify/SKILL.md` (copy `templates/verify/.claude/`): `make verify` plus any step it does not cover | `done-check`, `live-validation`; Claude and Copilot also list it as a repo skill | Codex does not list it; it reaches it through `done-check`. Do not name a repo skill `done-check` |
+| A line naming the command in `AGENTS.md` and `README.md` | Claude, Codex, Copilot | Claude Code skips `AGENTS.md` when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the repo or above it (your `~/.claude/CLAUDE.md` does not count): import it there with `@AGENTS.md` |
+
+Only when you use that skill:
+
+| Skill | The repo also needs |
+|---|---|
+| `done-check` on a UI change | A preview, integration or golden workflow to render the change |
+| `pre-pr-review` | Its invariants and the spec for the change, written down |
+| `handoff` | A notes repo, named in `AGENTS.md` or `README.md`, else `~/code/<project>-notes`; without one the handoff stays in chat |
+| `live-validation` | A real, disposable target to run against, and the notes repo for the dated record |
+
+The `done-gate` hook covers Claude Code only, and only `github.com` repos whose owner is in `DONE_GATE_OWNERS`
+(default `ljammula`). Where a `pull_request` workflow runs any `make` target or check script, it leaves PRs to CI,
+so that workflow must run the full check. `codex-review` redacts from a per-machine deny list such as
+`~/.config/agentic-engineering/leak-words.txt`, so set it up on each machine. A cloud session does not get these skills or hooks by itself: it has what the repo commits, unless its setup
+runs `install.sh`.
+
 ## Structure
 
 ```
