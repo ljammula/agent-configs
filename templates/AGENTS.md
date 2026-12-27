@@ -8,7 +8,7 @@ Run every command here before writing it down; a command that does not work is w
 
 | Task | Command |
 |---|---|
-| Every check a change must pass | `make verify` (define it in the `Makefile`; CI runs it too) |
+| Every check a change must pass | `make verify` (define it in the `Makefile`; CI, where the repo has it, runs the same) |
 | One test | `<run a single test by name>` |
 | <Contract, end-to-end or integration suite> | `<command>` |
 | Run the app | `<command and port>` |

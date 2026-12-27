@@ -1,15 +1,22 @@
 # agent-configs
 
-Agent instructions and skills used on this machine, organized by agent.
+Agent instructions and skills used on this machine, for Claude Code, Codex, GitHub Copilot CLI and pi.
+
+## One source, several agents
+
+| Thing | Edit | Each agent gets |
+|---|---|---|
+| Instructions | `instructions/`: `core.md` (all agents), `shared-skills.md`, `local-models.md`, `claude.md`, `pi.md`; then `make instructions` | Its own generated file (`claude/CLAUDE.md`, `codex/AGENTS.md`, `copilot/copilot-instructions.md`, `pi/AGENTS.md`). `make verify` fails if one differs from its parts |
+| Skills | `claude/skills/` | Links made by `install.sh`; Claude and Copilot get the same set, except the Claude-only ones below |
+
 
 Research records from the pi.dev harness and local-model work (status, dated
 history, plans, reports and the GitHub Pages presentation) live under
 [`research/`](research/README.md). Nothing there is installed.
 
 The local inference routes used by the machine-conditional skills are recorded
-in [local-ai-stack.md](local-ai-stack.md), including current model ids, runtime
-versions, measured throughput, client rules, and the rollback validation
-boundary.
+in [local-ai-stack.md](local-ai-stack.md): current model ids, throughput and
+client rules.
 
 ## Install
 
@@ -28,8 +35,8 @@ anywhere else:
 ```
 
 Run the model-routing script and fixture checks with `bash tests/model-routing/test.sh`, and the publish gate's with
-`bash tests/done-gate/test.sh`. `make verify` runs those with the learn, template and codex-review
-tests; `make verify-pi` runs the pi extensions' tests.
+`bash tests/done-gate/test.sh`. `make verify` checks that the generated instruction files are current, then runs
+those with the instructions, learn, template, codex-review and codex-default tests; `make verify-pi` runs the pi extensions' tests.
 
 Default models when none is named: Claude Code uses `sonnet` (`claude/settings.json`); Codex uses `gpt-6-luna`,
 which `install.sh` writes into `~/.codex/config.toml` on every run.
@@ -45,22 +52,25 @@ clobber machine-specific customizations.
 
 ```
 agent-configs/
+├── instructions/             # Parts of every agent's instruction file, and build.py that writes them
 ├── local-ai-stack.md         # Current local model routes, performance, and client rules
 ├── research/                  # pi harness and local-model research records (not installed)
 ├── claude/                    # Claude Code (CLI) — ~/.claude/
-│   ├── CLAUDE.md              # Global instructions (GitHub accounts, code quality rules)
+│   ├── CLAUDE.md              # Global instructions (generated)
 │   ├── settings.json          # Model, plugins, hook config
+│   ├── agents/Explore.md      # Haiku search agent, replaces the built-in
 │   ├── hooks/
 │   │   ├── format-on-edit.sh # PostToolUse hook: gofmt/dart format touched files
 │   │   ├── bash-guard.sh     # PreToolUse hook: blocks backticks in inline commit/PR text, bg + trailing &
 │   │   ├── complexity-on-edit.sh # PostToolUse hook: reports an edited Go/Python function over 25 decision points (needs gocyclo, ruff)
 │   │   ├── usage-check.sh        # SessionStart hook: reports weekly usage and conserve mode
+│   │   ├── agent-needs-model.sh  # PreToolUse hook: refuses a subagent call that names no model
 │   │   └── done-gate.py          # PreToolUse hook: a repo's check must pass before publishing
 │   ├── mods/                  # Claude Code mods (hooks modules), installed via the root .claude-plugin/marketplace.json
 │   │   ├── agent-configs-guard/ # Blocks edits through a symlink into this repo; names the source path
 │   │   ├── commit-guard/      # Requires git commit -F / gh --body-file; blocks a Co-Authored-By: Claude trailer
 │   │   └── gh-account-guard/  # push/merge/PR create as ljammula, gh pr review as narsimha-j
-│   └── skills/
+│   └── skills/                # The one source of shared skills
 │       ├── agent-brief/       # Subagent briefs: model tier, foreground tests, shared resources, result checks
 │       ├── before-done/       # Completion gate, installed as done-check for Claude and Codex (pi keeps its own)
 │       ├── codex-review/      # Adversarial Codex review on a redacted copy, under the shared-plan guard (+ scripts/)
@@ -69,7 +79,7 @@ agent-configs/
 │       ├── grilling/          # Vendored from mattpocock/skills: the interview, a round of questions at a time
 │       ├── hallmark/          # Vendored from nutlope/hallmark: design skill for new pages, sloplint (see UPSTREAM.md)
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
-│       ├── karpathy-guidelines/ # Linked for Codex only (CLAUDE.md covers the rules for Claude)
+│       ├── karpathy-guidelines/ # Not linked: instructions cover it; source of a learn/ concept
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
 │       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │       ├── model-routing/     # Routes implementation, review, log triage, and lookups by budget
@@ -77,16 +87,10 @@ agent-configs/
 │       └── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
 │
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
-│   ├── AGENTS.md              # Global instructions for Codex (+ local model notes)
-│   └── skills/
-│       └── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
+│   └── AGENTS.md              # Global instructions (generated)
 │
-├── copilot/                   # GitHub Copilot CLI — ~/.copilot/ + ~/.copilot-instructions.md
-│   ├── CLAUDE.md              # Karpathy + before-done + release + self-review guidelines (+ machine-conditional local second-opinion notes)
-│   ├── copilot-instructions.md         # ~/.copilot-instructions.md (global)
-│   └── skills/                # ~/.copilot/skills/ (Copilot CLI SKILL.md format)
-│       ├── agent-brief/       # Adapted: fleet subagents, /tasks
-│       └── pre-pr-review/     # Adapted: /review + /rubber-duck
+├── copilot/                   # GitHub Copilot CLI — ~/.copilot/
+│   └── copilot-instructions.md # Global instructions (generated)
 │
 └── pi/                        # pi coding agent — ~/.pi/agent/  (see pi/README.md)
     ├── AGENTS.md              # Global instructions, tuned for the local model (96K window)
@@ -126,6 +130,8 @@ agent-configs/
 |---|---|
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` |
 | `claude/settings.json` | `~/.claude/settings.json` |
+| `claude/agents/Explore.md` | `~/.claude/agents/Explore.md` |
+| `claude/hooks/bash-guard.sh` | `~/.claude/hooks/bash-guard.sh` |
 | `claude/hooks/format-on-edit.sh` | `~/.claude/hooks/format-on-edit.sh` |
 | `claude/hooks/complexity-on-edit.sh` | `~/.claude/hooks/complexity-on-edit.sh` |
 | `claude/hooks/usage-check.sh` | `~/.claude/hooks/usage-check.sh` |
@@ -134,11 +140,10 @@ agent-configs/
 | `claude/skills/<name>/` (whole dir) | `~/.claude/skills/<name>` |
 | `claude/mods/<name>/` | Not linked: `claude plugin install <name>@agent-configs` from the folder marketplace `agent-configs` (this checkout) |
 | `codex/AGENTS.md` | `~/.codex/AGENTS.md` |
-| `claude/skills/<name>/` for karpathy-guidelines and the shared skills | `~/.codex/skills/<name>` |
-| `claude/skills/before-done/` | `~/.claude/skills/done-check`, `~/.codex/skills/done-check` |
-| `copilot/CLAUDE.md` | `~/.copilot/CLAUDE.md` |
-| `copilot/copilot-instructions.md` | `~/.copilot-instructions.md` |
-| `copilot/skills/<name>/`, `claude/skills/live-validation/` | `~/.copilot/skills/<name>` |
+| `claude/skills/<name>/` for the shared skills | `~/.codex/skills/<name>` |
+| `claude/skills/before-done/` | `~/.claude/skills/done-check`, `~/.codex/skills/done-check`, `~/.copilot/skills/done-check` |
+| `copilot/copilot-instructions.md` | `~/.copilot/copilot-instructions.md` |
+| `claude/skills/<name>/` for the shared and the Claude-and-Copilot skills | `~/.copilot/skills/<name>` |
 | `pi/AGENTS.md` | `~/.pi/agent/AGENTS.md` |
 | `pi/extensions/<name>.ts`, `pi/extensions/<name>/` | `~/.pi/agent/extensions/<name>` |
 | `pi/prompts/<name>.md` | `~/.pi/agent/prompts/<name>.md` |
@@ -154,13 +159,12 @@ See [pi/README.md](pi/README.md) for details.
 
 | Skill | Agents | Source |
 |---|---|---|
-| `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/` (one agent-neutral copy, linked for both) |
-| `local-summarize` | None while the local Qwen model is paused | `codex/skills/` |
-| `karpathy-guidelines` | Codex | `claude/skills/karpathy-guidelines`, also the source of the `learn/` concept; not linked for Claude (Claude's CLAUDE.md covers these rules) |
-| `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`, `handoff`, `codex-review` | Claude | `claude/skills/` |
-| `done-check` | Claude, Codex | `claude/skills/before-done` (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source) |
+| `pre-pr-review`, `live-validation` | Claude, Codex, Copilot | `claude/skills/` |
+| `done-check` | Claude, Codex, Copilot | `claude/skills/before-done` (copied from pi-harness-hardening `e81677d`; also the `learn/` concept's source) |
+| `agent-brief`, `handoff`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling` | Claude, Copilot | `claude/skills/` |
+| `model-routing`, `codex-review`, `reverse-engineer-anything` | Claude | `claude/skills/` |
 | `before-done` | pi | `pi/skills/before-done` |
-| `pre-pr-review`, `agent-brief` (adapted), `live-validation` | Copilot | `copilot/skills/`, `claude/skills/live-validation` |
+| `local-summarize` | pi only; paused for Claude and Codex while the local Qwen model is off | `pi/skills/local-summarize` (a link into pi-harness-hardening); the other agents' copy waits in `claude/skills/` |
 
 Of mattpocock/skills, only `grill-with-docs` and the two skills it calls
 (`grilling`, `domain-modeling`) are vendored here (see each UPSTREAM.md). The
@@ -172,9 +176,6 @@ this repo's skills and CLAUDE.md.
 that still hold their links. A skill that depends on one app's architecture,
 commands or accounts belongs in that app's repository, not here. Each direct
 child of an agent's `skills/` directory is one skill containing `SKILL.md`.
-
-### agent-brief
-Writes a subagent's brief and picks its model tier.
 
 ### done-check
 Completion gate before reporting a task done: the repository's own `verify` or
@@ -210,39 +211,22 @@ Handoff for a new session: answers whether to hand off, writes
 table, next steps with commands), updates `STATUS.md` and the history file,
 and prints the start prompt.
 
-### karpathy-guidelines
-Coding discipline rules: think before coding, simplicity first, surgical changes, goal-driven execution with verifiable success criteria. Linked for Codex only.
-
-### live-validation
-"Done" means a live end-to-end run passed: exit bars, oracles, dated records.
-
-### local-summarize
-Not installed while the local Qwen model is paused (see `install.sh` to restore it).
-Triage a large log/output/JSONL file through the resident local model before reading it into Claude's own context; it flags line ranges worth a direct read, not a trusted digest. Machine-conditional on the local model port being reachable.
-
-### model-routing
-Chooses the cheapest model and tool that can do each job (with list prices), and follows the weekly budget.
-
-### Auditing third-party skills
-Popularity is not a trust signal, because an installed `SKILL.md` becomes part of
-the assistant's context. Snyk's 2026 "ToxicSkills" scan reported injected
-payloads in 36% of the skills it tested (1,467 malicious payloads), and
-`Graphify-Labs/graphify` was held to the same audit in 2026-09 despite real
-GitHub activity.
-
 ### hallmark
 Third-party design skill vendored from [nutlope/hallmark](https://github.com/nutlope/hallmark) (MIT) at the commit in
-`UPSTREAM.md`, after a prompt-injection/exfiltration audit. Runs when asked to build a new page or site, or when named
+`UPSTREAM.md`. Runs when asked to build a new page or site, or when named
 (`/hallmark redesign <path>`, `/hallmark audit <path>`): a floor of hard rules, a dealt theme, and `scripts/sloplint.mjs`
 (static lint; `--render` needs Puppeteer and Chrome). Image generation is off unless `TOGETHER_API_KEY` is set. The
 edit-time lint hook (`scripts/install-hook.mjs`) is not installed. To update, re-audit and copy the payload listed in
 `UPSTREAM.md`.
 
-### pre-pr-review
-Self-review passes before a PR, and a cap of two post-PR review rounds.
-
 ### reverse-engineer-anything
 Third-party skill vendored from [morluto/rea](https://github.com/morluto/rea) (MIT) at the commit in `UPSTREAM.md`, after a prompt-injection/exfiltration audit. Routes reverse-engineering targets (native binaries, JS/Electron, .NET, APKs, captures) to REA's MCP tools. Needs the REA MCP server registered: `claude mcp add --scope user rea -- node ~/code/rea/scripts/rea.mjs mcp`. To update, re-audit the new `.agents/skills/reverse-engineer-anything/` and copy it over.
+
+## Auditing third-party skills
+
+An installed `SKILL.md` becomes part of the assistant's context, so audit it and
+its scripts for prompt injection and exfiltration first. Popularity is not a
+trust signal.
 
 ## Mods
 
@@ -283,11 +267,6 @@ Check a mod:
 claude plugin validate claude/mods/<name>
 claude plugin test claude/mods/<name>
 ```
-
-## RTK
-
-RTK is not part of the current configuration; `install.sh` removes links
-from older installs.
 
 ## Learning hub export
 

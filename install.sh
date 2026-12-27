@@ -8,10 +8,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FORCE="${1:-}"
 
-# One copy each in claude/skills, linked for Claude, Codex and (live-validation)
-# Copilot. codex/skills holds only local-summarize, which is not linked now.
-SHARED_SKILLS=(pre-pr-review live-validation)
-# Pi-only global skills: no claude/skills or codex/skills counterpart exists,
+# claude/skills is the one source of shared skills; each agent links what it uses.
+SHARED_SKILLS=(pre-pr-review live-validation) # Claude, Codex, Copilot
+# Pi-only global skills: no claude/skills counterpart exists,
 # so these aren't in SHARED_SKILLS (link_skills silently skips a name whose
 # source dir is missing, but calling them "portable" when they're not would
 # be misleading). Adapted from https://github.com/mattpocock/skills for pi's
@@ -27,20 +26,16 @@ PI_ONLY_PORTABLE_SKILLS=(tdd diagnosing-bugs resolving-merge-conflicts grill)
 # canonical list this script un-links on upgrade from machines still holding
 # the old global symlinks.
 PI_STACK_SKILLS=(go-service python-service flutter-app typescript-service postgres-change kafka-processing temporal-go gcp-deploy)
-# karpathy-guidelines is linked for Codex only (its AGENTS.md loads it), from
-# claude/skills, which is also the learn concept's source. Claude's CLAUDE.md
-# carries the same rules, so the Claude link is removed. Pi gets them from
-# karpathy-guardrail.ts, so the skill is unlinked there too.
+# karpathy-guidelines is not linked: the shared instructions replace it (the folder
+# stays as the learn concept's source). Pi gets it from karpathy-guardrail.ts.
 PI_PORTABLE_SKILLS=(local-summarize docs-verify pre-pr-review live-validation)
-# Claude-only global skills: agent-brief (Copilot has its own adapted copy),
-# model-routing, handoff, and codex-review (it drives the Codex CLI).
-# reverse-engineer-anything is vendored from morluto/rea and hallmark from
-# nutlope/hallmark, and grill-with-docs, grilling and domain-modeling from
-# mattpocock/skills (see each UPSTREAM.md); rea's MCP server is registered
-# separately with `claude mcp add`.
-CLAUDE_ONLY_SKILLS=(agent-brief model-routing reverse-engineer-anything hallmark grill-with-docs grilling domain-modeling handoff codex-review)
-COPILOT_SKILLS=(pre-pr-review agent-brief)
-COPILOT_SHARED_SKILLS=(live-validation)
+# Claude and Copilot, kept matched. reverse-engineer-anything is vendored from
+# morluto/rea and hallmark from nutlope/hallmark, and grill-with-docs, grilling
+# and domain-modeling from mattpocock/skills (see each UPSTREAM.md).
+CLAUDE_COPILOT_SKILLS=(agent-brief handoff grilling grill-with-docs domain-modeling hallmark)
+# Claude only: these depend on Claude's usage limits, drive the Codex CLI, or need
+# rea's MCP server (registered separately with `claude mcp add`).
+CLAUDE_ONLY_SKILLS=(model-routing codex-review reverse-engineer-anything)
 # Skills removed from this repo (unused, or switched off). The install still
 # unlinks them from machines that hold the old links. pi/skills keeps its own.
 RETIRED_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut
@@ -113,7 +108,7 @@ link "$REPO_ROOT/claude/hooks/agent-needs-model.sh" "$HOME/.claude/hooks/agent-n
 link "$REPO_ROOT/claude/hooks/done-gate.py" "$HOME/.claude/hooks/done-gate.py"
 unlink_managed_skills "$HOME/.claude/skills" "$REPO_ROOT/claude/skills" "${RETIRED_SKILLS[@]}" karpathy-guidelines local-summarize
 # local-summarize is paused for Claude while the local Qwen model is off.
-link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" "${SHARED_SKILLS[@]}" "${CLAUDE_ONLY_SKILLS[@]}"
+link_skills "$REPO_ROOT/claude/skills" "$HOME/.claude/skills" "${SHARED_SKILLS[@]}" "${CLAUDE_COPILOT_SKILLS[@]}" "${CLAUDE_ONLY_SKILLS[@]}"
 unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/claude/skills/wiring-verify"
 # before-done was linked through pi/skills into pi-harness-hardening; Claude and
 # Codex now use their own copy in claude/skills.
@@ -130,13 +125,14 @@ link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 # config.toml holds machine-local settings, so only its default model is set.
 "$REPO_ROOT/codex/set-default-model.sh" "$HOME/.codex/config.toml" gpt-6-luna
 unlink_stale_link "$HOME/.codex/RTK.md" "$REPO_ROOT/codex/RTK.md"
-# The shared skills and karpathy-guidelines moved from codex/skills to claude/skills.
+# The shared skills moved from codex/skills to claude/skills; karpathy-guidelines is
+# no longer linked, since the shared instructions cover it.
 unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}" karpathy-guidelines before-done local-summarize
-# local-search was linked from claude/skills, so the line above does not match it.
-unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/claude/skills" local-search
+# These were linked from claude/skills, so the line above does not match them.
+unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/claude/skills" local-search karpathy-guidelines
 # local-summarize is paused for Codex too while the local Qwen model is off.
-# To bring it back: link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" local-summarize
-link_skills "$REPO_ROOT/claude/skills" "$HOME/.codex/skills" "${SHARED_SKILLS[@]}" karpathy-guidelines
+# To bring it back: link_skills "$REPO_ROOT/claude/skills" "$HOME/.codex/skills" local-summarize
+link_skills "$REPO_ROOT/claude/skills" "$HOME/.codex/skills" "${SHARED_SKILLS[@]}"
 unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/codex/skills/wiring-verify"
 unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/pi/skills/before-done"
 unlink_stale_link "$HOME/.codex/skills/before-done" "$REPO_ROOT/claude/skills/before-done"
@@ -180,16 +176,16 @@ for f in "$REPO_ROOT"/pi/prompts/*.md; do
   link "$REPO_ROOT/pi/prompts/$name" "$HOME/.pi/agent/prompts/$name"
 done
 
-# Copilot
-link "$REPO_ROOT/copilot/CLAUDE.md" "$HOME/.copilot/CLAUDE.md"
-link "$REPO_ROOT/copilot/copilot-instructions.md" "$HOME/.copilot-instructions.md"
+# Copilot CLI reads personal instructions from ~/.copilot/copilot-instructions.md only.
+link "$REPO_ROOT/copilot/copilot-instructions.md" "$HOME/.copilot/copilot-instructions.md"
+unlink_stale_link "$HOME/.copilot-instructions.md" "$REPO_ROOT/copilot/copilot-instructions.md"
+unlink_stale_link "$HOME/.copilot/CLAUDE.md" "$REPO_ROOT/copilot/CLAUDE.md"
 unlink_stale_link "$HOME/.github/copilot-instructions.md" "$REPO_ROOT/copilot/github-copilot-instructions.md"
-# Copilot CLI reads ~/.copilot/skills/<name>/SKILL.md. pre-pr-review and
-# agent-brief are adapted to Copilot's own commands (/review, /rubber-duck,
-# fleet subagents); live-validation reuses the shared claude/skills copy.
-link_skills "$REPO_ROOT/copilot/skills" "$HOME/.copilot/skills" "${COPILOT_SKILLS[@]}"
-unlink_managed_skills "$HOME/.copilot/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${COPILOT_SHARED_SKILLS[@]}"
-link_skills "$REPO_ROOT/claude/skills" "$HOME/.copilot/skills" "${COPILOT_SHARED_SKILLS[@]}"
+# Copilot CLI reads ~/.copilot/skills/<name>/SKILL.md, from the same source as Claude.
+unlink_managed_skills "$HOME/.copilot/skills" "$REPO_ROOT/copilot/skills" agent-brief pre-pr-review
+unlink_managed_skills "$HOME/.copilot/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}"
+link_skills "$REPO_ROOT/claude/skills" "$HOME/.copilot/skills" "${SHARED_SKILLS[@]}" "${CLAUDE_COPILOT_SKILLS[@]}"
+link "$REPO_ROOT/claude/skills/before-done" "$HOME/.copilot/skills/done-check"
 
 # pi-harness-hardening is now the authoritative source for everything
 # pi-specific that's portable (no hardcoded machine paths or accounts). Most

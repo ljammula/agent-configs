@@ -91,3 +91,20 @@ test("upgrading removes the links to the retired local-search skill", async () =
 		await assert.rejects(readlink(link), { code: "ENOENT" });
 	}
 });
+
+test("copilot reads the shared instructions and skills from the paths it looks in", async () => {
+	const home = await mkdtemp(join(tmpdir(), "pi-install-copilot-"));
+	const skills = join(home, ".copilot/skills");
+	await mkdir(skills, { recursive: true });
+	await symlink(join(repo, "copilot/skills/agent-brief"), join(skills, "agent-brief"));
+	await symlink(join(repo, "copilot/CLAUDE.md"), join(home, ".copilot/CLAUDE.md"));
+	await symlink(join(repo, "copilot/copilot-instructions.md"), join(home, ".copilot-instructions.md"));
+	// No claude on PATH: install.sh's plugin step would write into claude/settings.json.
+	await execFileAsync("/bin/bash", [join(repo, "install.sh")], { env: { HOME: home, PATH: "/usr/bin:/bin" } });
+	assert.equal(await readlink(join(home, ".copilot/copilot-instructions.md")), join(repo, "copilot/copilot-instructions.md"));
+	assert.equal(await readlink(join(skills, "agent-brief")), join(repo, "claude/skills/agent-brief"));
+	assert.equal(await readlink(join(skills, "done-check")), join(repo, "claude/skills/before-done"));
+	await assert.rejects(readlink(join(home, ".copilot/CLAUDE.md")), { code: "ENOENT" });
+	await assert.rejects(readlink(join(home, ".copilot-instructions.md")), { code: "ENOENT" });
+});
+

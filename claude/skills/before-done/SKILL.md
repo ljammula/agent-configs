@@ -16,7 +16,8 @@ Do not claim completion until current evidence covers the actual request.
 7. Only while the user has the local model turned on: `scripts/local-review.sh` may give a blind second opinion. It is something to investigate, never authority over a deterministic failure.
 8. If any required check fails or is unavailable, report that exact gap and keep working when a safe corrective action remains.
 
-`<skill-dir>` is this skill's folder: `~/.claude/skills/done-check` for Claude, `~/.codex/skills/done-check` for Codex.
+`<skill-dir>` is this skill's folder: `done-check` under `~/.claude/skills/`, `~/.codex/skills/` or
+`~/.copilot/skills/`.
 
 ## Gotchas
 

@@ -8,7 +8,7 @@ pi is deliberately minimal: four default tools (`read`, `write`, `edit`,
 by default, and no built-in MCP, subagents, permission prompts, plan mode,
 todos, or web search (`README.md`, `docs/usage.md`). Everything here re-adds a
 piece of that, chosen for one reason: this machine runs pi against **local
-models** with 64K–96K context windows, not a cloud model, so the harness has to
+models** with far smaller context windows than a cloud model's, so the harness has to
 carry weight the model cannot.
 
 For a single, dated, cross-repo reconciliation of what's actually been
@@ -18,7 +18,7 @@ each extension does; that one documents what's actually been proven about
 whether it works.
 
 Current-machine state (audited 2026-08-16): Pi 0.83.0 uses the resident
-Qwen3.8-27B route, with a distinct Gemma reviewer configured through
+Qwen route, with a distinct Gemma reviewer configured through
 `AI_REVIEW_BASE_URL` and `AI_REVIEW_MODEL`. Same-primary review requires
 `AI_REVIEW_ALLOW_SELF=1` and is labeled `blind-self-review`, never cross-model.
 The write/edit guard resolves symlinks,
@@ -56,7 +56,7 @@ pi -p "<prompt>" --mode json   # non-interactive, structured event stream
 
 No flags are required for day-to-day use — `~/.pi/agent/settings.json`
 (see "Settings this machine expects" below) already sets
-`defaultProvider: "ai-stack-local"` and `defaultModel` to the local 27B
+`defaultProvider: "ai-stack-local"` and `defaultModel` to the local Qwen
 slot, and `~/.pi/agent/extensions/` (symlinked from this repo's
 `extensions/`) is loaded unconditionally on every launch, interactive or
 `-p`. You only need explicit `--provider`/`--model`/`-e`/`--no-extensions`
@@ -80,11 +80,10 @@ chooses to. Extensions and skills are genuinely different mechanisms (see
 nothing depends on its flag set matching anything exactly.
 
 The one thing this depends on: **`AI_STACK_HOST` must already be exported
-in your shell** (it is, via `~/.zshrc`) before `pi` starts, since both the
+in your shell** (it is, via `~/.zshenv`) before `pi` starts, since both the
 `ai-stack-local` and `cross-model-review.ts`'s reviewer call read it once from
 `process.env` at extension-registration
-time. A shell that doesn't source `~/.zshrc` (cron, launchd, a script's own
-subshell) silently falls back to `127.0.0.1`, where nothing listens on this
+time. A process that doesn't source it (cron, launchd) silently falls back to `127.0.0.1`, where nothing listens on this
 Mac — see the `AI_STACK_HOST` note below for the fix if that happens.
 Confirmed live: launching `pi` this way (plain terminal, zero extra flags)
 opens an actual TCP connection to the configured host — see
@@ -561,39 +560,21 @@ it itself (`/settings`, package installs, `lastChangelogVersion`), so a symlink
 would mean pi editing tracked files behind your back. Copy changes deliberately
 rather than linking the file.
 
-```json
-{
-  "lastChangelogVersion": "0.83.0",
-  "theme": "dark",
-  "defaultProvider": "ai-stack-local",
-  "defaultModel": "/Users/me/code/ai-stack/models/Qwen3.8-27B-8bit",
-  "defaultThinkingLevel": "off",
-  "enabledModels": ["Qwen3.8-27B-8bit"],
-  "compaction": { "enabled": true, "reserveTokens": 16384, "keepRecentTokens": 24000 },
-  "hideThinkingBlock": false
-}
-```
-
-- `defaultThinkingLevel: "off"` — the model reports `reasoning: false`.
 - `enabledModels` registers the resident code model for Ctrl+P selection.
-  Glob patterns (`*Qwen3.8*`) do **not** match these models; pi matches the
-  path-style IDs by substring, so list the basename exactly as above.
-- Compaction reserve is set to 16384 (= the models' `maxTokens`) to leave
-  more of the available context for actual work.
+  Glob patterns do not match; pi matches IDs by substring, so list the model ID
+  as it is in `settings.json`.
+- Compaction reserve equals the model's `maxTokens` (16384), leaving more of
+  the context for work.
 
-`AI_STACK_HOST` must be exported (it is, in `~/.zshrc`, set to
-`<studio-host>.lan` — the LAN box's raw IP has changed on every reboot via
-DHCP reassignment, so `~/.zshrc` points at this stable router-assigned
-hostname instead) — unset, every provider points at `127.0.0.1:8080`, where
-nothing is listening on this Mac. Confirmed live: a plain `pi` launch from
-an interactive shell opens a real connection to the address `~/.zshrc`
-exports, with no flags needed.
+`AI_STACK_HOST` must be exported (`~/.zshenv`: `<studio-host>`;
+`<studio-host>.lan` only if Tailscale is down, never a raw IP). Unset, every
+provider points at `127.0.0.1:8080`, where nothing is listening on this Mac.
 
 ## Deliberately not installed
 
 - **`pi-mcp-adapter`** — there are no MCP servers configured on this machine
   (`~/.claude.json` has none, globally or per-project). Install it when there
   is something to adapt, not before.
-- **`pi-subagents`** — subagent fan-out multiplies context use, and 96K is
-  already the binding constraint.
+- **`pi-subagents`** — subagent fan-out multiplies context use, and the local
+  context window is already the binding constraint.
 - **Aider-style delegation** — see `AGENTS.md`; benchmarked and rejected.
