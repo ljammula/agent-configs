@@ -115,8 +115,8 @@ isolation; unattended or untrusted work belongs in an OS/container boundary.
 The local model's context window is much smaller than a cloud model's (set in
 `ai-stack-local.ts`). Protect it:
 
-- Never pipe a whole log file into context; use the `local-summarize` skill
-  to find the interesting line range first. Save test output to a file and
-  decide pass or fail by exit status.
+- Never pipe a whole log file into context; search it with `rg` for the
+  failure and read only that range. Save test output to a file and decide
+  pass or fail by exit status.
 - Read the specific part of a file you need (`offset`/`limit`), not the whole file.
 - Search with `rg` and read the hits, rather than reading files to search them.

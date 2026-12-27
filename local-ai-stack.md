@@ -33,7 +33,7 @@ plain `http://<name>:8080/...` works.
 - Preserve stable prompt prefixes where practical.
 - Treat local-model output as evidence to check, not a result.
 
-`local-review.sh` and `triage.sh` discover the model id themselves. Aider-based
+`local-review.sh` discovers the model id itself. Aider-based
 local dispatch stays removed after its cost and latency benchmark.
 
 ## Review topology

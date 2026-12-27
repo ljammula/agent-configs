@@ -13,7 +13,6 @@ COPY AGENTS.md /opt/pi-harness/AGENTS.md
 COPY extensions/ /opt/pi-harness/extensions/
 COPY prompts/ /opt/pi-harness/prompts/
 COPY skills/karpathy-guidelines/ /opt/pi-harness/skills/karpathy-guidelines/
-COPY skills/local-summarize/ /opt/pi-harness/skills/local-summarize/
 COPY skills/docs-verify/ /opt/pi-harness/skills/docs-verify/
 COPY skills/before-done/ /opt/pi-harness/skills/before-done/
 COPY skills/wiring-verify/ /opt/pi-harness/skills/wiring-verify/
