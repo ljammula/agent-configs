@@ -8,6 +8,7 @@ T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t.invalid
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+unset GH_REPO
 failed=0
 
 # repo <name> <owner> <check exit code>: a repo with scripts/check.sh that counts its runs.
@@ -283,6 +284,20 @@ expect "a value that is the word agent" 0 good "git config user.name agent"
 expect "copying the config out is a read" 0 good "cp .git/config /tmp/backup"
 git -C "$T/bad" remote set-url origin git@github.com-personal:ljammula/bad.git
 expect "an SSH host alias is still the owner's" 2 bad "gh pr create --fill"
+
+# Found by the second review.
+repo back ljammula 1
+git -C "$T/back" switch -q -c feat
+expect "checkout - then merge then push" 2 back "git checkout - && git merge feat && git push"
+git -C "$T/back" switch -q main
+expect "checkout - back to a feature branch is a branch push" 0 back "git checkout - && git push"
+expect "gh pr checkout then a branch push" 0 back "gh pr checkout 5 && git push"
+expect "export GH_REPO then merge" 2 other "export GH_REPO=ljammula/bad; gh pr merge 5"
+expect "pr ready -R from outside" 2 . "gh pr ready 5 -R ljammula/bad"
+expect "pr create -R from another clone" 2 other "gh pr create --fill -R ljammula/bad"
+expect "clone into a folder named agent.js" 0 good "git clone https://github.com/x/y agent.js"
+expect "clone a branch named agent.v2" 0 good "git clone -b agent.v2 https://github.com/x/y"
+expect "clone --config agent.verify" 2 good "git clone --config agent.verify=true url x"
 
 printf 'not json' | "$PYTHON" "$HOOK" >/dev/null 2>&1; [ $? = 2 ] && echo "ok bad input blocks" || { echo "FAIL bad input"; failed=1; }
 

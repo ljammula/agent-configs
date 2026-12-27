@@ -76,6 +76,19 @@ HANDS_OFF = ("this would change the gate's own settings. Agents may not write .g
              "agent.* git settings; ask the user to run it.")
 
 
+def config_values(args):
+    """The key=value settings given to git clone or init with -c or --config."""
+    found = []
+    for i, arg in enumerate(args):
+        if arg in ("-c", "--config") and i + 1 < len(args):
+            found.append(args[i + 1])
+        elif arg.startswith("--config="):
+            found.append(arg[len("--config="):])
+        elif arg.startswith("-c"):
+            found.append(arg[2:])
+    return found
+
+
 def writes_agent_config(args):
     """Whether `git config <args>` changes an agent.* setting or opens an editor."""
     if "--edit" in args or "-e" in args or args[:1] == ["edit"]:
@@ -310,9 +323,11 @@ class Walk:
         self.branch = None  # set once the command itself switches branch
         self.moved = False
         self.stack = []
-        self.publishes = []  # (folder, moved, ref pushed to main, or None for a PR)
+        self.publishes = []  # (folder, moved, ref pushed to main or None for a PR, repo named)
         self.merges = []  # (folder, moved or pushed first, PR selector, -R repo)
         self.pushed = False
+        self.left = None  # the branch the command last switched away from
+        self.gh_repo = os.environ.get("GH_REPO", "")
 
     def run(self, commands):
         for raw in commands:
@@ -323,6 +338,8 @@ class Walk:
                     self.folder, self.branch = self.stack.pop()
             else:
                 env_repo = next((word[8:] for word in raw if word.startswith("GH_REPO=")), "")
+                if raw[:1] == ["export"] and env_repo:
+                    self.gh_repo = env_repo
                 self.one(unwrap(raw), env_repo)
 
     def one(self, words, env_repo=""):
@@ -371,14 +388,14 @@ class Walk:
         if i >= len(args):
             return
         verb, rest = args[i], args[i + 1:]
-        cloned = verb in ("clone", "init") and any(re.search(r"(?:^|=|^-c)agent\.", a, re.I) for a in rest)
+        cloned = verb in ("clone", "init") and any(v.lower().startswith("agent.") for v in config_values(rest))
         if cloned or (verb == "config" and writes_agent_config(rest)):
             raise Block(HANDS_OFF)
         if verb == "push":
             self.pushed = True
             source = self.pushed_to_default(folder, rest)
             if source is not None:
-                self.publishes.append((folder, self.moved, source))
+                self.publishes.append((folder, self.moved, source, ""))
         elif verb in ("checkout", "switch"):
             self.switch(folder, verb, rest)
         elif verb in HEAD_MOVERS:
@@ -387,14 +404,16 @@ class Walk:
     def switch(self, folder, verb, args):
         new_flags = ("-b", "-B") if verb == "checkout" else ("-c", "-C", "--create", "--force-create")
         names = [a for a in args if not a.startswith("-")]
+        before = self.moved
         for i, arg in enumerate(args[:-1]):
             if arg in new_flags:
-                self.branch = args[i + 1]
+                self.go(folder, args[i + 1])
                 # A start point, as in `-b fix origin/feat`, moves HEAD too.
-                self.moved = self.moved or len(names) > 1
+                self.moved = len(names) > 1 or before
                 return
         if "-" in args:
-            self.branch, self.moved = None, True
+            back = self.left or (git(folder, "rev-parse", "--abbrev-ref", "@{-1}") if folder else "")
+            self.go(folder, back or DEFAULT_BRANCHES[0])
             return
         if "--" in args or len(names) != 1 or not folder:
             return
@@ -402,9 +421,13 @@ class Walk:
         is_branch = git(folder, "rev-parse", "--verify", "-q", "refs/heads/" + name) or git(
             folder, "rev-parse", "--verify", "-q", "refs/remotes/origin/" + name)
         if (verb == "switch" or is_branch) and name != self.current_branch(folder):
-            self.branch, self.moved = name, True
+            self.go(folder, name)
         elif not is_branch and name != "HEAD" and git(folder, "rev-parse", "--verify", "-q", name + "^{commit}"):
-            self.branch, self.moved = "", True  # a commit, tag or remote branch: detached
+            self.go(folder, "")  # a commit, tag or remote branch: detached
+
+    def go(self, folder, branch):
+        """The command leaves the current branch for `branch` ("" when detached)."""
+        self.left, self.branch, self.moved = self.current_branch(folder), branch, True
 
     def pushed_to_default(self, folder, args):
         """The local ref this push puts on main or master ("" for the checkout), else None."""
@@ -450,20 +473,22 @@ class Walk:
         i = 0
         while i < len(args) and args[i].startswith("-"):
             i += 2 if args[i] in ("-R", "--repo", "--hostname") else 1
-        repo = flag_value(args[:i], ("-R", "--repo")) or env_repo
+        repo = flag_value(args[:i], ("-R", "--repo")) or env_repo or self.gh_repo
         if args[i:i + 1] != ["pr"] or i + 1 >= len(args):
             return
         verb, rest = args[i + 1], args[i + 2:]
         if "--help" in rest or "-h" in rest:
             return
         if verb in ("checkout", "co"):
-            self.moved = True
+            self.go(self.folder, "")  # the PR's branch, which is not known here
         if verb == "merge" and "--disable-auto" not in rest:
             self.merges.append((self.folder, self.moved or self.pushed, first_positional(rest),
                                 flag_value(rest, ("-R", "--repo")) or repo))
         creates = verb in ("create", "new") and not is_draft(rest)
         if creates or (verb == "ready" and "--undo" not in rest):
-            self.publishes.append((self.folder, self.moved, None))
+            named = flag_value(rest, ("-R", "--repo")) or repo
+            selector = first_positional(rest) if verb == "ready" else ""
+            self.publishes.append((self.folder, self.moved, None, named_repo(selector, named)))
 
 
 def flag_value(args, names):
@@ -614,8 +639,10 @@ def check_checkout(root, command, shown):
         handle.write("%s %s\n" % (head, shown))
 
 
-def gate(folder, moved, source):
+def gate(folder, moved, source, slug):
     root = toplevel(folder)
+    if slug and not (root and of_this_repo(root, slug)):
+        raise elsewhere("opens", slug)
     check = check_for(root) if root else None
     if not check or (source is None and checked_by_ci(root, check[1])):
         return
@@ -654,8 +681,8 @@ def of_this_repo(root, slug):
     return any(pattern.search(line) for line in remotes)
 
 
-def elsewhere(slug):
-    return Block("this merges a pull request of %s from outside its clone. Run it from that repo's clone." % slug)
+def elsewhere(does, slug):
+    return Block("this %s a pull request of %s from outside its clone. Run it from that repo's clone." % (does, slug))
 
 
 def named_repo(selector, repo):
@@ -675,7 +702,7 @@ def pull_request(root, selector, repo):
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Block("cannot read the pull request to merge: %s" % (done.stderr.strip() or done.stdout.strip()))
     if not of_this_repo(root, slug):
-        raise elsewhere(slug)
+        raise elsewhere("merges", slug)
     return head, url, fork
 
 
@@ -683,7 +710,7 @@ def gate_merge(folder, moved, selector, repo):
     root = toplevel(folder)
     slug = named_repo(selector, repo)
     if slug and not (root and of_this_repo(root, slug)):
-        raise elsewhere(slug)  # this folder's trust and check say nothing about that repo
+        raise elsewhere("merges", slug)  # this folder's trust and check say nothing about that repo
     check = check_for(root) if root else None
     if not check:
         return
@@ -717,8 +744,8 @@ def main():
             return 0
         walk = Walk(payload.get("cwd") or os.getcwd())
         walk.run(commands_of(command))
-        for folder, moved, source in walk.publishes:
-            gate(folder, moved, source)
+        for publish in walk.publishes:
+            gate(*publish)
         for merge in walk.merges:
             gate_merge(*merge)
     except Block as reason:
