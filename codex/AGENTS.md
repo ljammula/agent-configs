@@ -41,8 +41,7 @@ The local Qwen model (`:8080`) is paused: don't use it for review, log triage
 or edits until the user turns it back on. For long logs, grep for the failure
 and read only the matching ranges.
 
-SearXNG (`:8888`, `local-search` skill) stays in use for quick lookups. It
-resolves through `AI_STACK_HOST`, set to `<studio-host>` (the Tailscale
+The stack's host is `AI_STACK_HOST`, set to `<studio-host>` (the Tailscale
 MagicDNS name) in `~/.zshenv`; use the full
 `<studio-host>.<tailnet>.ts.net` where Tailscale's resolver isn't the active
 nameserver, and `<studio-host>.lan` only if Tailscale is down, never a raw IP.

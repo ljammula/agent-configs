@@ -24,7 +24,7 @@ unavailable or out of budget, not that it failed.
 | Second opinion on a real decision (merge or not, which build, a design fork) | Subagent with `model: "fable"`; say where it disagrees. Skip for small choices | In conserve mode, or where Fable needs usage credits, skip it and say so | Subscription (Fable uses the limits faster) |
 | Searches and mechanical edits against a known list | Haiku subagent (`Explore` for searches) | Main session | Subscription |
 | Long test/e2e/integration log triage | grep for the failure, then read only the matching ranges | — | Free |
-| Quick factual lookups | SearXNG (`local-search`) | WebSearch | Free |
+| Quick factual lookups | WebSearch | — | Subscription |
 | Workflow determinism, design, triage of findings, trust-boundary verdicts, merges | An `opus` subagent, or a main session started with `claude --model opus` | Conserve mode: ask the user to start one | Subscription |
 
 ## Cheapest model that can do the job
@@ -137,6 +137,6 @@ diff -> weekly usage <= 80%: Sonnet review subagent
 trust-boundary diff -> fresh Opus subagent -> Opus triages
 real decision -> Fable subagent -> main session decides and names the disagreement
 long log -> grep for the failure -> read the matching ranges
-quick fact -> SearXNG -> WebSearch if unavailable
+quick fact -> WebSearch
 workflow, design, verdicts, merge -> Opus: main session or an opus subagent
 ```
