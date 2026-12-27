@@ -28,8 +28,13 @@ printf '[agents."r@x/y"]\r\nmodel = "keep"\r\n' > "$tmp/c.toml"
 "$set_model" "$tmp/c.toml" m1 >/dev/null
 diff <(printf 'model = "m1"\n[agents."r@x/y"]\r\nmodel = "keep"\r\n') "$tmp/c.toml" || fail "crlf table"
 
+# Multi-line arrays, like a notify command, are followed rather than skipped.
+printf 'notify = [\n  "a]b",\n  ["c"], # ]\n]\nmodel = "old"\n[t]\nmodel = "keep"\n' > "$tmp/n.toml"
+"$set_model" "$tmp/n.toml" m1 >/dev/null
+diff <(printf 'notify = [\n  "a]b",\n  ["c"], # ]\n]\nmodel = "m1"\n[t]\nmodel = "keep"\n') "$tmp/n.toml" || fail "multi-line array"
+
 # What it cannot read safely is left as it was.
-for body in 'x = [\n  ["a"],\n]\n' 'note = """\nmodel = 1\n"""\n' '"model" = "old"\n' '\357\273\277model = "old"\n'; do
+for body in 'x = [\n  "a",\n' 'note = """\nmodel = 1\n"""\n' '"model" = "old"\n' '\357\273\277model = "old"\n'; do
   printf "$body" > "$tmp/u.toml"; cp "$tmp/u.toml" "$tmp/u.orig"
   "$set_model" "$tmp/u.toml" m1 >/dev/null 2>&1 || fail "unsafe file must not fail the install"
   cmp -s "$tmp/u.orig" "$tmp/u.toml" || fail "unsafe file edited: $body"
