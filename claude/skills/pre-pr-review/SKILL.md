@@ -22,7 +22,7 @@ is in [references/why.md](references/why.md).
    mid-tier review agent (Claude: Sonnet) with a review brief (the checks to
    make, file:line and failure scenario per finding, a word cap), or a
    medium-effort pass (Claude Code: `/code-review --level medium`; Codex: `codex
-   -c model="gpt-6.2-sol" review` when budget allows). Give a reviewer agent the diff (or
+   -c model="gpt-6.1-terra" review` when budget allows). Give a reviewer agent the diff (or
    document) and the contract it must meet (spec, invariants, sources), never
    your own conclusion or reasoning: a reviewer handed the author's claim tends
    to confirm it. Fix every finding with a concrete failure scenario.

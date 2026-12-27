@@ -18,22 +18,28 @@ fi
 tmp="$(mktemp)"
 trap 'rm -f "${tmp:?}"' EXIT
 # A top-level key is one above the first [table] line. Without one, add it first.
-# Anything this cannot read safely there (multi-line strings or arrays, a quoted
-# "model" key, a byte-order mark) is left for the owner to edit.
+# Anything this cannot read safely there (multi-line strings, a quoted "model"
+# key, a byte-order mark, brackets that do not pair up) is left for the owner to edit.
 # LC_ALL=C: compare bytes, so the mark is found by any awk.
 if ! LC_ALL=C awk -v line="model = \"$model\"" '
   NR == 1 && substr($0, 1, 3) == "\357\273\277" { unsafe = 1 }
-  /^[ \t]*\[/ { in_table = 1 }
+  # depth > 0 means this line is inside a multi-line array, not a key or a header.
+  depth == 0 && /^[ \t]*\[/ { in_table = 1 }
   !in_table && !/^[ \t]*#/ {
     if (index($0, "\"\"\"") || index($0, "\047\047\047")) unsafe = 1
-    if ($0 ~ /^[ \t]*["\047]model["\047][ \t]*=/) unsafe = 1
+    if (depth == 0 && $0 ~ /^[ \t]*["\047]model["\047][ \t]*=/) unsafe = 1
+    was = depth
+    # Count brackets outside strings and comments.
     copy = $0
-    if (gsub(/\[/, "", copy) != gsub(/\]/, "", copy)) unsafe = 1
-    if (!found && $0 ~ /^[ \t]*model[ \t]*=/) { found = 1; rows[NR] = line; next }
+    gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", copy)
+    sub(/#.*/, "", copy)
+    depth += gsub(/\[/, "", copy) - gsub(/\]/, "", copy)
+    if (depth < 0) unsafe = 1
+    if (!found && was == 0 && $0 ~ /^[ \t]*model[ \t]*=/) { found = 1; rows[NR] = line; next }
   }
   { rows[NR] = $0 }
   END {
-    if (unsafe) exit 3
+    if (unsafe || depth != 0) exit 3
     if (!found) print line
     for (i = 1; i <= NR; i++) print rows[i]
   }

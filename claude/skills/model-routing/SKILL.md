@@ -53,7 +53,7 @@ Where the model is set:
 | Where | Model | Set by |
 |---|---|---|
 | Main session | Sonnet, unless `/model` or `--model` says otherwise | `model` in `claude/settings.json` |
-| Codex, no model named | `gpt-6-luna`; `codex-review` names `gpt-6.2-sol` | `codex/set-default-model.sh`, run by `install.sh` |
+| Codex, no model named | `gpt-6-luna`; `codex-review` names `gpt-6.1-terra` | `codex/set-default-model.sh`, run by `install.sh` |
 | Subagents | Named on every Agent call: a PreToolUse hook refuses an omission, except `Explore` (Haiku) and `fork` (the parent's model); the env value is Sonnet for any path the hook does not cover | `~/.claude/hooks/agent-needs-model.sh`, `env.CLAUDE_CODE_SUBAGENT_MODEL` |
 | `Explore` searches | Haiku | `claude/agents/Explore.md` (replaces the built-in) |
 
