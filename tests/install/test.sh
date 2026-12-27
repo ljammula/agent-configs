@@ -18,7 +18,8 @@ target() { readlink "$T/$1" 2>/dev/null; }
 
 install none; code=$?
 ok "pi without its sibling repo fails" test "$code" = 1
-ok "and changes nothing" test ! -e "$T/none"
+# macOS' /usr/bin/python3 writes a cache under ~/Library, so the home itself may exist.
+ok "and changes nothing" test ! -e "$T/none/.claude" -a ! -e "$T/none/.codex" -a ! -e "$T/none/.copilot" -a ! -e "$T/none/.pi"
 
 install some --agents claude,codex,copilot
 ok "leaving pi out installs the rest" test $? = 0
