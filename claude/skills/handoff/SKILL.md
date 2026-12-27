@@ -52,6 +52,10 @@ Answer yes or no first, with the reason:
   scheduled jobs (where, how to read them); shared resources and their limits;
   what was measured, with the number
 
+## Ruled out
+  up to 5 lines, "tried X, failed because Y (evidence)", so no session retries
+  it; drop the section when nothing was
+
 ## Next steps
   numbered, in order, each with the exact command and its done criterion;
   the decision rule where a result changes the path ("no misses: stop and

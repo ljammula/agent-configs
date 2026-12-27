@@ -16,8 +16,9 @@ is in [references/why.md](references/why.md).
 
 1. **Diff pass, sized by risk.** Give a reviewer the diff (or document) and the
    contract it must meet (spec, invariants, sources), never your own conclusion
-   or reasoning: a reviewer handed the author's claim tends to confirm it. Fix
-   every finding with a concrete failure scenario.
+   or reasoning: a reviewer handed the author's claim tends to confirm it. Say
+   that "no findings" is a valid answer. Fix every finding with a concrete
+   failure scenario.
 
    | Change | Reviewer |
    |---|---|
@@ -56,8 +57,9 @@ is in [references/why.md](references/why.md).
 5. **Fix-regression pass.** Re-read your own fixes hunting one thing: did the
    fix for A introduce B.
 6. **Verdict by exit status.** Rebase on the latest main, run the full suite
-   with output saved to a file, and require exit 0 (or explain each failure,
-   e.g. a load flake that passes alone). Never judge from a `head`-truncated
+   with output saved to a file, and require exit 0, or prove each failure is
+   pre-existing or flaky (it also fails the same way on the base branch; rerun
+   there if it is intermittent). Never judge from a `head`-truncated
    grep: test output is full of failure-looking lines, and the real
    `FAIL <package>` line can fall past the cut.
 7. **Trust check on automated verdicts.** A clean result from an LLM

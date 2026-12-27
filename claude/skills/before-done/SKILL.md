@@ -9,12 +9,12 @@ Do not claim completion until current evidence covers the actual request.
 
 1. **The repository's own skills come first.** If it has `.claude/skills/before-done/` or `.claude/skills/verify/`, run each one and follow it. They name the exact commands; this skill adds to them and never weakens them.
 2. Read repository instructions and locate the canonical broad check: what the repo's instructions name, then `./scripts/check.sh`, `make verify`, the CI runner's commands, or conservative manifest defaults.
-3. Run it on the final diff, plus focused tests for the changed area that it does not cover. A result from before the last edit, a truncated log, or an exit status hidden by a pipe or fallback does not count.
-4. Re-read the task or spec and map every explicit requirement to direct evidence. Check adjacent flows affected by the same interfaces or state.
+3. Run it on the final diff, plus focused tests for the changed area that it does not cover. A result from before the last edit, a truncated log, or an exit status hidden by a pipe or fallback does not count. A check that could not run is not a pass, and for a behaviour change neither is one that ran no tests or skipped the changed code.
+4. Re-read the task or spec and map every explicit requirement to direct evidence. If nothing states what the changed behaviour should do, write it in one line from the task wording, callers and docs, state it in the report as an assumption, and run the edge inputs that apply (empty, zero, boundary, error path). Fix a contradiction and rerun; report `NOT DONE` only if one remains or you cannot derive that line. Check adjacent flows affected by the same interfaces or state, and any parallel copies of the changed logic (real and fake, platform variants, entry points); name those you could not run.
 5. For UI changes, inspect the rendered result and run the repository's preview, integration or golden workflow. Check for duplicate actions and hardcoded user-facing strings.
 6. For git, PR, CI, or review actions, inspect the actual current external state and return exact commit, PR, run and thread evidence. Helpers in this skill's `scripts/`: `verify-git.sh`, `check-ci.sh <owner/repo> [branch]`, `check-threads.sh <owner> <repo> <pr>`.
 7. Only while the user has the local model turned on: `scripts/local-review.sh` may give a blind second opinion. It is something to investigate, never authority over a deterministic failure.
-8. If any required check fails or is unavailable, report that exact gap and keep working when a safe corrective action remains.
+8. If any required check fails or is unavailable, report that exact gap and keep working when a safe corrective action remains. Call a failure pre-existing or flaky only with proof: it also fails the same way on the base branch (rerun there if it is intermittent).
 
 `<skill-dir>` is this skill's folder: `done-check` under `~/.claude/skills/`, `~/.codex/skills/` or
 `~/.copilot/skills/`.
