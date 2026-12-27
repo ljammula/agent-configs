@@ -10,7 +10,7 @@ FORCE="${1:-}"
 
 # One copy each in claude/skills, linked for Claude, Codex and (live-validation)
 # Copilot. codex/skills holds only local-summarize, which is not linked now.
-SHARED_SKILLS=(local-search pre-pr-review live-validation)
+SHARED_SKILLS=(pre-pr-review live-validation)
 # Pi-only global skills: no claude/skills or codex/skills counterpart exists,
 # so these aren't in SHARED_SKILLS (link_skills silently skips a name whose
 # source dir is missing, but calling them "portable" when they're not would
@@ -31,7 +31,7 @@ PI_STACK_SKILLS=(go-service python-service flutter-app typescript-service postgr
 # claude/skills, which is also the learn concept's source. Claude's CLAUDE.md
 # carries the same rules, so the Claude link is removed. Pi gets them from
 # karpathy-guardrail.ts, so the skill is unlinked there too.
-PI_PORTABLE_SKILLS=(local-search local-summarize docs-verify pre-pr-review live-validation)
+PI_PORTABLE_SKILLS=(local-summarize docs-verify pre-pr-review live-validation)
 # Claude-only global skills: agent-brief (Copilot has its own adapted copy),
 # model-routing, handoff, and codex-review (it drives the Codex CLI).
 # reverse-engineer-anything is vendored from morluto/rea and hallmark from
@@ -44,7 +44,8 @@ COPILOT_SHARED_SKILLS=(live-validation)
 # Skills removed from this repo (unused, or switched off). The install still
 # unlinks them from machines that hold the old links. pi/skills keeps its own.
 RETIRED_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut
-  docs-verify harvest-learnings project-bootstrap wiring-verify buildgate-retro buildgate-bundle)
+  docs-verify harvest-learnings project-bootstrap wiring-verify buildgate-retro buildgate-bundle
+  local-search)
 PROJECT_SKILLS=(backend-dev frontend-dev feature-dev pr-remediate release self-review testflight-cut)
 DISABLED_PI_EXTENSIONS=(co-change-suggest.ts continuation-nudge.ts)
 
@@ -131,6 +132,8 @@ link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 unlink_stale_link "$HOME/.codex/RTK.md" "$REPO_ROOT/codex/RTK.md"
 # The shared skills and karpathy-guidelines moved from codex/skills to claude/skills.
 unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}" karpathy-guidelines before-done local-summarize
+# local-search was linked from claude/skills, so the line above does not match it.
+unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/claude/skills" local-search
 # local-summarize is paused for Codex too while the local Qwen model is off.
 # To bring it back: link_skills "$REPO_ROOT/codex/skills" "$HOME/.codex/skills" local-summarize
 link_skills "$REPO_ROOT/claude/skills" "$HOME/.codex/skills" "${SHARED_SKILLS[@]}" karpathy-guidelines
@@ -151,7 +154,7 @@ unlink_stale_link "$HOME/.codex/skills/wiring-verify" "$REPO_ROOT/pi/skills/wiri
 # repo would mean pi editing tracked files behind your back. See pi/README.md
 # for the settings this machine expects.
 link "$REPO_ROOT/pi/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
-unlink_managed_skills "$HOME/.pi/agent/skills" "$REPO_ROOT/pi/skills" "${PROJECT_SKILLS[@]}" "${PI_STACK_SKILLS[@]}" karpathy-guidelines
+unlink_managed_skills "$HOME/.pi/agent/skills" "$REPO_ROOT/pi/skills" "${PROJECT_SKILLS[@]}" "${PI_STACK_SKILLS[@]}" karpathy-guidelines local-search
 link_skills "$REPO_ROOT/pi/skills" "$HOME/.pi/agent/skills" "${PI_PORTABLE_SKILLS[@]}" "${PI_ONLY_PORTABLE_SKILLS[@]}"
 link "$REPO_ROOT/pi/skills/before-done" "$HOME/.pi/agent/skills/before-done"
 link "$REPO_ROOT/pi/skills/wiring-verify" "$HOME/.pi/agent/skills/wiring-verify"

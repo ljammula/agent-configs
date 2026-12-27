@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, mkdir, readlink, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
 
@@ -73,4 +73,21 @@ test("upgrading a machine with the current links removes before-done and local-s
 	}
 	await assert.rejects(readlink(join(codexSkills, "local-summarize")), { code: "ENOENT" });
 	assert.equal(await readlink(join(home, ".claude/hooks/done-gate.py")), join(repo, "claude/hooks/done-gate.py"));
+});
+
+test("upgrading removes the links to the retired local-search skill", async () => {
+	const home = await mkdtemp(join(tmpdir(), "pi-install-search-"));
+	const links = [
+		[join(home, ".claude/skills/local-search"), join(repo, "claude/skills/local-search")],
+		[join(home, ".codex/skills/local-search"), join(repo, "claude/skills/local-search")],
+		[join(home, ".pi/agent/skills/local-search"), join(repo, "pi/skills/local-search")],
+	];
+	for (const [link, source] of links) {
+		await mkdir(dirname(link), { recursive: true });
+		await symlink(source, link);
+	}
+	await execFileAsync("bash", [join(repo, "install.sh")], { env: { ...process.env, HOME: home } });
+	for (const [link] of links) {
+		await assert.rejects(readlink(link), { code: "ENOENT" });
+	}
 });

@@ -70,7 +70,6 @@ agent-configs/
 │       ├── hallmark/          # Vendored from nutlope/hallmark: design skill for new pages, sloplint (see UPSTREAM.md)
 │       ├── handoff/           # Handoff file in the notes repo and a start prompt for a new session
 │       ├── karpathy-guidelines/ # Linked for Codex only (CLAUDE.md covers the rules for Claude)
-│       ├── local-search/      # Trivial lookups via local SearXNG instead of cloud WebSearch, machine-conditional
 │       ├── live-validation/   # "Done" = a live end-to-end run passed; exit bars, oracles, dated records
 │       ├── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │       ├── model-routing/     # Routes implementation, review, log triage, and lookups by budget
@@ -78,7 +77,7 @@ agent-configs/
 │       └── reverse-engineer-anything/ # Vendored from morluto/rea: drives the REA MCP server (see UPSTREAM.md)
 │
 ├── codex/                     # OpenAI Codex CLI — ~/.codex/
-│   ├── AGENTS.md              # Global instructions for Codex (+ local model and search notes)
+│   ├── AGENTS.md              # Global instructions for Codex (+ local model notes)
 │   └── skills/
 │       └── local-summarize/   # Triage large logs via local model before reading into context, machine-conditional
 │
@@ -155,7 +154,7 @@ See [pi/README.md](pi/README.md) for details.
 
 | Skill | Agents | Source |
 |---|---|---|
-| `local-search`, `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/` (one agent-neutral copy, linked for both) |
+| `pre-pr-review`, `live-validation` | Claude, Codex | `claude/skills/` (one agent-neutral copy, linked for both) |
 | `local-summarize` | None while the local Qwen model is paused | `codex/skills/` |
 | `karpathy-guidelines` | Codex | `claude/skills/karpathy-guidelines`, also the source of the `learn/` concept; not linked for Claude (Claude's CLAUDE.md covers these rules) |
 | `agent-brief`, `model-routing`, `reverse-engineer-anything`, `hallmark`, `grill-with-docs`, `grilling`, `domain-modeling`, `handoff`, `codex-review` | Claude | `claude/skills/` |
@@ -216,9 +215,6 @@ Coding discipline rules: think before coding, simplicity first, surgical changes
 
 ### live-validation
 "Done" means a live end-to-end run passed: exit bars, oracles, dated records.
-
-### local-search
-Route trivial, low-stakes lookups (API signatures, error messages, version/changelog checks) to a local SearXNG instance instead of cloud WebSearch. Machine-conditional on the SearXNG port being reachable.
 
 ### local-summarize
 Not installed while the local Qwen model is paused (see `install.sh` to restore it).

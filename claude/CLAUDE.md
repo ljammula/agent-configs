@@ -176,9 +176,8 @@ For every coding task, on new and changed code:
 - A consult or review brief asks for capped output and passes the diff, not "read the repo". Triage a long log
   by grepping for the failure and reading only the matching ranges.
 - Never a local model for code edits. The local Qwen model (`:8080`) is paused: not for review, log triage or
-  `local-summarize` until I turn it back on. SearXNG (`:8888`, `local-search`) stays; it resolves through
-  `AI_STACK_HOST` (`~/.zshenv`: `<studio-host>`; `<studio-host>.lan` only if Tailscale is down, never a raw IP).
-  Routes: `~/code/agent-configs/local-ai-stack.md`.
+  `local-summarize` until I turn it back on. The stack's host is `AI_STACK_HOST` (`~/.zshenv`: `<studio-host>`;
+  `<studio-host>.lan` only if Tailscale is down, never a raw IP). Routes: `~/code/agent-configs/local-ai-stack.md`.
 - For a small mechanical follow-up to a headless run, start a fresh session with a self-contained prompt instead
   of resuming the long one.
 
