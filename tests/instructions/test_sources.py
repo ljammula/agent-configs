@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LISTS = ("SHARED_SKILLS", "CLAUDE_COPILOT_SKILLS", "CLAUDE_ONLY_SKILLS")
+LISTS = ("SHARED_SKILLS", "CLAUDE_ONLY_SKILLS")
 
 
 class OneSkillSource(unittest.TestCase):
@@ -19,6 +19,16 @@ class OneSkillSource(unittest.TestCase):
             self.assertIsNotNone(listed, name)
             for skill in listed.group(1).split():
                 self.assertTrue((ROOT / "claude/skills" / skill / "SKILL.md").is_file(), skill)
+
+
+class WorkProfile(unittest.TestCase):
+    def test_work_files_hold_nothing_personal(self):
+        personal = re.compile(r"ljammula|narsimha|workplace|AI_STACK|mac-studio|tailscale|qwen|SearXNG|telegram", re.I)
+        files = sorted((ROOT / "work").iterdir())
+        self.assertEqual([f.name for f in files],
+                         ["claude-settings.json", "claude.md", "codex.md", "copilot.md", "pi.md"])
+        for path in files:
+            self.assertIsNone(personal.search(path.read_text()), path.name)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.codex/hooks/bash-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$HOME/.codex/hooks/done-gate.py\"",
+            "timeout": 900,
+            "statusMessage": "Running the repo's check before publishing"
+          }
+        ]
+      }
+    ]
+  }
+}

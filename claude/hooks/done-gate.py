@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
-"""PreToolUse hook (Bash): a repository's own check must pass before Claude publishes.
+"""Shell-command hook: a repository's own check must pass before an agent publishes.
 
-Gated: `gh pr create` without --draft, `gh pr ready`, and `git push` to main or
-master. Draft PRs and branch pushes pass, so work in progress can be pushed.
-The check is the first of scripts/check.sh, `make verify`, `make check`; a repo
-with none is not gated. A pass is remembered per commit in the git dir. Exit 2
-blocks the call.
+Runs as a PreToolUse hook in Claude Code, Codex and Copilot CLI, and from
+pi/extensions/publish-gate.ts in pi. Gated: `gh pr create` without --draft,
+`gh pr ready`, `gh pr merge`, and `git push` to main or master. Draft PRs and
+branch pushes pass, so work in progress can be pushed. Exit 2 blocks the call.
 
-Where a workflow already runs checks on every pull request, PRs are left to CI
-and only a push to main or master is gated: those checks can take longer than a
-hook may wait.
+Which repos: `git config agent.trust true|false` in the clone decides; unset, a
+repo whose origin is on github.com under an owner in DONE_GATE_OWNERS is gated.
+The gate runs the repo's script without a permission prompt, so trust a repo
+only if you would run its check yourself. A fork still runs what its upstream
+put in the script.
 
-It runs a repository's script without a permission prompt, so it does that only
-for repos whose origin is on github.com under an owner in DONE_GATE_OWNERS. A
-fork kept under such an owner still runs whatever its upstream put in the script.
+Which check: `git config agent.verify "<command>"` (this alone also opts the
+repo in), else the first of scripts/check.sh, `make verify`, `make check`. A
+repo you opted in that has no check is blocked. A pass is remembered per commit
+and command in the git dir.
 
-It reads the command text, so it catches habits, not a determined workaround:
-aliases, scripts that push, `gh api`, and `gh pr merge` are not seen.
+Where a workflow runs that same check on every pull request, opening a PR is
+left to CI. A merge needs a recorded pass for the PR's head commit, or green
+pull request checks there, or that commit checked out here.
+
+It also refuses commands that change the agent.* git settings, so the agent
+cannot pick its own check. It reads the command text, so it catches habits, not
+a determined workaround: aliases, scripts that push, `gh api`, edits of
+.git/config by a file tool, and a check script rewritten to pass are not seen.
 """
 import glob
 import json
@@ -30,13 +38,26 @@ import tempfile
 OWNERS = os.environ.get("DONE_GATE_OWNERS", "ljammula").split()
 # Below the hook's timeout in settings.json: a hook that times out does not block.
 CHECK_TIMEOUT = int(os.environ.get("DONE_GATE_TIMEOUT", "840"))
+# gh calls made before the check; both together stay inside the hook's timeout.
+GH_TIMEOUT = 25
+STAMP = "done-gate-passed"
 DEFAULT_BRANCHES = ("main", "master")
 ON_PULL_REQUEST = re.compile(r"^\s*(?:- )?pull_request\b|^on:.*\bpull_request\b", re.M)
-RUNS_CHECKS = re.compile(r"scripts/check\.sh|\bmake [a-z][\w-]*|\btests/[\w./-]+\.(?:sh|py)\b")
 HEAD_MOVERS = ("am", "cherry-pick", "commit", "merge", "pull", "rebase", "reset", "revert")
 KEYWORDS = ("!", "{", "}", "if", "then", "elif", "else", "while", "until", "do", "time")
 WRAPPERS = ("command", "env", "exec", "nice", "nohup", "rtk", "sudo", "timeout", "xargs")
-GITHUB_ORIGIN = re.compile(r"^(?:https://(?:[^@/]+@)?github\.com/|(?:ssh://)?git@github\.com[:/])"
+# Forms of `git config` that only read.
+CONFIG_READS = ("--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l", "get", "list")
+CONFIG_WRITES = ("--add", "--replace-all", "--unset", "--unset-all", "--remove-section",
+                 "--rename-section", "set", "unset", "remove-section", "rename-section")
+CONFIG_VALUE_FLAGS = ("-f", "--file", "--blob", "--type", "--default", "--comment", "--value")
+# gh pr merge flags that take a value.
+MERGE_VALUE_FLAGS = ("-A", "--author-email", "-b", "--body", "-F", "--body-file", "-t", "--subject",
+                     "--match-head-commit", "-R", "--repo")
+PROTECTED = re.compile(r"(?:^|/)\.git/(?:config|config\.worktree|%s)$" % STAMP)
+# The commands this gate reads. An SSH alias such as github.com-personal counts as github.com.
+FOLLOWED = ("git", "gh", "bash", "sh", "zsh", "eval")
+GITHUB_ORIGIN = re.compile(r"^(?:https://(?:[^@/]+@)?github\.com/|(?:ssh://)?git@github\.com(?:-[\w-]+)?[:/])"
                            r"([^/:]+)/[^/]+?(?:\.git)?/*$")
 CURRENT_BRANCH = ("$(git branch --show-current)", "$(git rev-parse --abbrev-ref HEAD)")
 # gh pr create flags that take a value, so the value is never read as a flag.
@@ -51,6 +72,43 @@ class Block(Exception):
     pass
 
 
+HANDS_OFF = ("this would change the gate's own settings. Agents may not write .git/config or the "
+             "agent.* git settings; ask the user to run it.")
+
+
+def config_values(args):
+    """The key=value settings given to git clone or init with -c or --config."""
+    found = []
+    for i, arg in enumerate(args):
+        if arg in ("-c", "--config") and i + 1 < len(args):
+            found.append(args[i + 1])
+        elif arg.startswith("--config="):
+            found.append(arg[len("--config="):])
+        elif arg.startswith("-c"):
+            found.append(arg[2:])
+    return found
+
+
+def writes_agent_config(args):
+    """Whether `git config <args>` changes an agent.* setting or opens an editor."""
+    if "--edit" in args or "-e" in args or args[:1] == ["edit"]:
+        return True
+    positional, i, writes = [], 0, False
+    while i < len(args):
+        arg = args[i]
+        if arg in CONFIG_READS:
+            return False
+        writes = writes or arg in CONFIG_WRITES
+        if not arg.startswith("-") and arg not in CONFIG_WRITES:
+            positional.append(arg)
+        i += 2 if arg in CONFIG_VALUE_FLAGS else 1
+    renames = any("rename-section" in arg for arg in args)
+    keys = positional if renames else positional[:1]
+    if not any(re.match(r"agent(\.|$)", key, re.I) for key in keys):
+        return False
+    return writes or len(positional) > 1
+
+
 class Scanner:
     """Splits shell text into simple commands (lists of words). Quoted text stays
     one word, heredoc bodies are skipped, and what $(...) runs is listed."""
@@ -59,6 +117,7 @@ class Scanner:
         self.s = text.replace("\\\n", "")
         self.i = 0
         self.commands = []
+        self.targets = []  # words that are redirection targets
 
     def scan(self, closer=""):
         words, word, heredocs, skip = [], None, [], False
@@ -67,6 +126,8 @@ class Scanner:
             nonlocal word, skip
             if word is not None and not skip:
                 words.append(word)
+            elif word is not None:
+                self.targets.append(word)
             if word is not None:
                 skip = False
             word = None
@@ -207,6 +268,8 @@ class Scanner:
 def commands_of(text):
     scanner = Scanner(text)
     scanner.scan()
+    if any(PROTECTED.search(target) for target in scanner.targets):
+        raise Block(HANDS_OFF)
     return scanner.commands
 
 
@@ -224,6 +287,11 @@ def unwrap(words):
             i += 1
         else:
             break
+    # A wrapper flag can take a value (xargs -I {}, sudo -u name): look past it.
+    if wrapped and i < len(words) and os.path.basename(words[i]) not in FOLLOWED:
+        for later in range(i + 1, len(words)):
+            if os.path.basename(words[later]) in FOLLOWED:
+                return words[later:]
     return words[i:]
 
 
@@ -255,7 +323,11 @@ class Walk:
         self.branch = None  # set once the command itself switches branch
         self.moved = False
         self.stack = []
-        self.publishes = []  # (folder, moved, ref pushed to main, or None for a PR)
+        self.publishes = []  # (folder, moved, ref pushed to main or None for a PR, repo named)
+        self.merges = []  # (folder, moved or pushed first, PR selector, -R repo)
+        self.pushed = False
+        self.left = None  # the branch the command last switched away from
+        self.gh_repo = os.environ.get("GH_REPO", "")
 
     def run(self, commands):
         for raw in commands:
@@ -265,9 +337,12 @@ class Walk:
                 if self.stack:
                     self.folder, self.branch = self.stack.pop()
             else:
-                self.one(unwrap(raw))
+                env_repo = next((word[8:] for word in raw if word.startswith("GH_REPO=")), "")
+                if raw[:1] == ["export"] and env_repo:
+                    self.gh_repo = env_repo
+                self.one(unwrap(raw), env_repo)
 
-    def one(self, words):
+    def one(self, words, env_repo=""):
         if not words:
             return
         name, args = os.path.basename(words[0]), words[1:]
@@ -281,7 +356,13 @@ class Walk:
         elif name == "git":
             self.git(args)
         elif name == "gh":
-            self.gh(args)
+            self.gh(args, env_repo)
+        elif name in ("tee", "cp", "mv", "install", "ln", "rm") or (
+                name == "sed" and any(a.startswith(("-i", "--in-place")) for a in args)):
+            # Copying from the file is a read; copying or linking onto it is not.
+            written = args[-1:] if name in ("cp", "install", "ln") else args
+            if any(PROTECTED.search(a) for a in written):
+                raise Block(HANDS_OFF)
 
     def nested(self, name, args):
         script = " ".join(args) if name == "eval" else ""
@@ -307,10 +388,14 @@ class Walk:
         if i >= len(args):
             return
         verb, rest = args[i], args[i + 1:]
+        cloned = verb in ("clone", "init") and any(v.lower().startswith("agent.") for v in config_values(rest))
+        if cloned or (verb == "config" and writes_agent_config(rest)):
+            raise Block(HANDS_OFF)
         if verb == "push":
+            self.pushed = True
             source = self.pushed_to_default(folder, rest)
             if source is not None:
-                self.publishes.append((folder, self.moved, source))
+                self.publishes.append((folder, self.moved, source, ""))
         elif verb in ("checkout", "switch"):
             self.switch(folder, verb, rest)
         elif verb in HEAD_MOVERS:
@@ -319,17 +404,30 @@ class Walk:
     def switch(self, folder, verb, args):
         new_flags = ("-b", "-B") if verb == "checkout" else ("-c", "-C", "--create", "--force-create")
         names = [a for a in args if not a.startswith("-")]
+        before = self.moved
         for i, arg in enumerate(args[:-1]):
             if arg in new_flags:
-                self.branch = args[i + 1]
+                self.go(folder, args[i + 1])
+                # A start point, as in `-b fix origin/feat`, moves HEAD too.
+                self.moved = len(names) > 1 or before
                 return
+        if "-" in args:
+            back = self.left or (git(folder, "rev-parse", "--abbrev-ref", "@{-1}") if folder else "")
+            self.go(folder, back or DEFAULT_BRANCHES[0])
+            return
         if "--" in args or len(names) != 1 or not folder:
             return
         name = names[0]
         is_branch = git(folder, "rev-parse", "--verify", "-q", "refs/heads/" + name) or git(
             folder, "rev-parse", "--verify", "-q", "refs/remotes/origin/" + name)
         if (verb == "switch" or is_branch) and name != self.current_branch(folder):
-            self.branch, self.moved = name, True
+            self.go(folder, name)
+        elif not is_branch and name != "HEAD" and git(folder, "rev-parse", "--verify", "-q", name + "^{commit}"):
+            self.go(folder, "")  # a commit, tag or remote branch: detached
+
+    def go(self, folder, branch):
+        """The command leaves the current branch for `branch` ("" when detached)."""
+        self.left, self.branch, self.moved = self.current_branch(folder), branch, True
 
     def pushed_to_default(self, folder, args):
         """The local ref this push puts on main or master ("" for the checkout), else None."""
@@ -371,18 +469,45 @@ class Walk:
             return None
         return "" if source in ("HEAD", "@") or "$" in source or "`" in source or "*" in source else source
 
-    def gh(self, args):
+    def gh(self, args, env_repo=""):
         i = 0
         while i < len(args) and args[i].startswith("-"):
             i += 2 if args[i] in ("-R", "--repo", "--hostname") else 1
+        repo = flag_value(args[:i], ("-R", "--repo")) or env_repo or self.gh_repo
         if args[i:i + 1] != ["pr"] or i + 1 >= len(args):
             return
         verb, rest = args[i + 1], args[i + 2:]
         if "--help" in rest or "-h" in rest:
             return
+        if verb in ("checkout", "co"):
+            self.go(self.folder, "")  # the PR's branch, which is not known here
+        if verb == "merge" and "--disable-auto" not in rest:
+            self.merges.append((self.folder, self.moved or self.pushed, first_positional(rest),
+                                flag_value(rest, ("-R", "--repo")) or repo))
         creates = verb in ("create", "new") and not is_draft(rest)
         if creates or (verb == "ready" and "--undo" not in rest):
-            self.publishes.append((self.folder, self.moved, None))
+            named = flag_value(rest, ("-R", "--repo")) or repo
+            selector = first_positional(rest) if verb == "ready" else ""
+            self.publishes.append((self.folder, self.moved, None, named_repo(selector, named)))
+
+
+def flag_value(args, names):
+    for i, arg in enumerate(args):
+        name, equals, value = arg.partition("=")
+        if name in names:
+            return value if equals else (args[i + 1] if i + 1 < len(args) else "")
+        if len(arg) > 2 and arg[:2] in names and not arg.startswith("--"):
+            return arg[2:]
+    return ""
+
+
+def first_positional(args):
+    i = 0
+    while i < len(args):
+        if not args[i].startswith("-"):
+            return args[i]
+        i += 2 if args[i] in MERGE_VALUE_FLAGS else 1
+    return ""
 
 
 def is_draft(args):
@@ -403,9 +528,13 @@ def is_draft(args):
     return False
 
 
-def check_command(root):
+def config(root, *args):
+    return git(root, "config", "--local", *args)
+
+
+def default_check(root):
     if os.path.isfile(os.path.join(root, "scripts/check.sh")):
-        return ["bash", "scripts/check.sh"]
+        return ["bash", "scripts/check.sh"], "scripts/check.sh"
     try:
         with open(os.path.join(root, "Makefile"), errors="replace") as handle:
             makefile = handle.read()
@@ -413,17 +542,8 @@ def check_command(root):
         return None
     for target in ("verify", "check"):
         if re.search(r"^%s:" % target, makefile, re.M):
-            return ["make", target]
+            return ["make", target], "make " + target
     return None
-
-
-def checked_by_ci(root):
-    for path in glob.glob(os.path.join(glob.escape(root), ".github/workflows/*.y*ml")):
-        with open(path, errors="replace") as handle:
-            text = handle.read()
-        if ON_PULL_REQUEST.search(text) and RUNS_CHECKS.search(text):
-            return True
-    return False
 
 
 def owned(root):
@@ -431,11 +551,40 @@ def owned(root):
     return bool(match) and match.group(1) in OWNERS
 
 
+def check_for(root):
+    """(command, how it reads) for a gated repo, else None."""
+    trust = config(root, "--type=bool", "--get", "agent.trust")
+    if trust == "false":
+        return None
+    verify = config(root, "--get", "agent.verify")
+    opted_in = trust == "true" or bool(verify)
+    if not opted_in and not owned(root):
+        return None
+    check = (["bash", "-c", verify], verify) if verify else default_check(root)
+    if not check:
+        if opted_in:
+            raise Block("this repo is opted in but has no check. Add a `make verify` target, or ask "
+                        "the user to run: git config agent.verify \"<command>\"")
+        print("done-gate: no check in this repo, so nothing was run.", file=sys.stderr)
+    return check
+
+
+def checked_by_ci(root, shown):
+    """Whether a pull request workflow runs the same check this gate would."""
+    runs_it = re.compile(r"(?<![\w-])%s(?![\w:-])" % re.escape(shown))
+    for path in glob.glob(os.path.join(glob.escape(root), ".github/workflows/*.y*ml")):
+        with open(path, errors="replace") as handle:
+            text = "".join(line for line in handle if not line.lstrip().startswith("#"))
+        if ON_PULL_REQUEST.search(text) and runs_it.search(text):
+            return True
+    return False
+
+
 def dirty_files(root):
     return "\n".join(git(root, "status", "--porcelain").splitlines()[:5])
 
 
-def run_check(root, command):
+def run_check(root, command, shown):
     """Runs the check; blocks when it fails or takes too long."""
     log = tempfile.NamedTemporaryFile(prefix="done-gate-", suffix=".log", delete=False)
     with log:
@@ -454,15 +603,48 @@ def run_check(root, command):
         tail = "".join(handle.readlines()[-30:])
     why = "failed" if code is not None else "was stopped after %ss" % CHECK_TIMEOUT
     raise Block("`%s` %s. Fix it, commit, and retry, or ask the user to publish. Full log: %s\n%s"
-                % (" ".join(command), why, log.name, tail))
+                % (shown, why, log.name, tail))
 
 
-def gate(folder, moved, source):
+def toplevel(folder):
     if not folder or not os.path.isdir(folder):
         raise Block("cannot tell which folder this publishes from. cd to a literal path.")
-    root = git(folder, "rev-parse", "--show-toplevel")
-    command = check_command(root) if root and owned(root) else None
-    if not command or (source is None and checked_by_ci(root)):
+    return git(folder, "rev-parse", "--show-toplevel")
+
+
+def stamp_file(root):
+    common = git(root, "rev-parse", "--git-common-dir")  # shared by every worktree
+    return os.path.join(root, common, STAMP)
+
+
+def passed(root, commit, shown):
+    try:
+        with open(stamp_file(root)) as handle:
+            return "%s %s" % (commit, shown) in handle.read().splitlines()
+    except OSError:
+        return False
+
+
+def check_checkout(root, command, shown):
+    """Runs the check on the commit checked out here, unless it already passed."""
+    head = git(root, "rev-parse", "HEAD")
+    if dirty_files(root):
+        raise Block("commit or remove these first, so the check runs on what you publish:\n" + dirty_files(root))
+    if passed(root, head, shown):
+        return
+    run_check(root, command, shown)
+    if dirty_files(root):
+        raise Block("the check passed but changed files. Commit them and retry:\n" + dirty_files(root))
+    with open(stamp_file(root), "a") as handle:
+        handle.write("%s %s\n" % (head, shown))
+
+
+def gate(folder, moved, source, slug):
+    root = toplevel(folder)
+    if slug and not (root and of_this_repo(root, slug)):
+        raise elsewhere("opens", slug)
+    check = check_for(root) if root else None
+    if not check or (source is None and checked_by_ci(root, check[1])):
         return
     if moved:
         raise Block("this command changes what is checked out or committed and then publishes, "
@@ -471,38 +653,105 @@ def gate(folder, moved, source):
     if source and git(root, "rev-parse", "--verify", "-q", source + "^{commit}") != head:
         raise Block("this pushes %s, but the check runs on the commit checked out here. "
                     "Check out what you push." % source)
-    stamp = os.path.join(git(root, "rev-parse", "--absolute-git-dir"), "done-gate")
-    if dirty_files(root):
-        raise Block("commit or remove these first, so the check runs on what you publish:\n" + dirty_files(root))
-    if os.path.isfile(stamp):
-        with open(stamp) as handle:
-            if handle.read().strip() == head:
-                return
-    run_check(root, command)
-    if dirty_files(root):
-        raise Block("the check passed but changed files. Commit them and retry:\n" + dirty_files(root))
-    with open(stamp, "w") as handle:
-        handle.write(head + "\n")
+    check_checkout(root, *check)
+
+
+def gh(root, *args):
+    try:
+        return subprocess.run(["gh", *args], cwd=root, capture_output=True, text=True, timeout=GH_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise Block("cannot ask gh about this pull request (%s)." % error)
+
+
+def ci_green(root, pull):
+    """Every check of the PR is done and none failed, with at least one that passed."""
+    done = gh(root, "pr", "checks", pull, "--json", "bucket")
+    try:
+        buckets = {entry["bucket"] for entry in json.loads(done.stdout)}
+    except (ValueError, KeyError, TypeError):
+        return False
+    # A skipped job may be the one that runs the check, so only all-pass counts.
+    return buckets == {"pass"}
+
+
+def of_this_repo(root, slug):
+    """Whether any remote of the clone is owner/name."""
+    pattern = re.compile(r"[:/]%s(?:\.git)?/*$" % re.escape(slug), re.I)
+    remotes = config(root, "--get-regexp", r"^remote\..*\.url$").splitlines()
+    return any(pattern.search(line) for line in remotes)
+
+
+def elsewhere(does, slug):
+    return Block("this %s a pull request of %s from outside its clone. Run it from that repo's clone." % (does, slug))
+
+
+def named_repo(selector, repo):
+    """owner/name the command itself points at, or "" for the current folder's."""
+    match = re.match(r"https://[^/]+/([^/]+/[^/]+)/pull/\d+", selector)
+    return match.group(1) if match else "/".join(repo.rstrip("/").split("/")[-2:])
+
+
+def pull_request(root, selector, repo):
+    """(head commit, URL, from a fork) of the PR a merge names, checked to be this repo's."""
+    args = ["pr", "view", *([selector] if selector else []), "--json", "headRefOid,url,isCrossRepository"]
+    done = gh(root, *args, *(["-R", repo] if repo else []))
+    try:
+        answer = json.loads(done.stdout)
+        head, url, fork = answer["headRefOid"], answer["url"], bool(answer["isCrossRepository"])
+        slug = re.match(r"https://[^/]+/([^/]+/[^/]+)/pull/\d+", url).group(1)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise Block("cannot read the pull request to merge: %s" % (done.stderr.strip() or done.stdout.strip()))
+    if not of_this_repo(root, slug):
+        raise elsewhere("merges", slug)
+    return head, url, fork
+
+
+def gate_merge(folder, moved, selector, repo):
+    root = toplevel(folder)
+    slug = named_repo(selector, repo)
+    if slug and not (root and of_this_repo(root, slug)):
+        raise elsewhere("merges", slug)  # this folder's trust and check say nothing about that repo
+    check = check_for(root) if root else None
+    if not check:
+        return
+    if moved:
+        raise Block("run the merge as its own command, after the commit or push.")
+    command, shown = check
+    head, url, fork = pull_request(root, selector, repo)
+    if passed(root, head, shown) or (checked_by_ci(root, shown) and ci_green(root, url)):
+        return
+    if fork:
+        raise Block("this pull request is from a fork, so its code is not run here without you. "
+                    "Ask the user to review and merge it.")
+    if head != git(root, "rev-parse", "HEAD"):
+        raise Block("no passing `%s` for the pull request's head %s. Check that commit out (a worktree "
+                    "is fine) and run the merge from there." % (shown, head[:12]))
+    check_checkout(root, command, shown)
+
+
+def deny(reason):
+    """Exit 2 blocks in every agent. Claude and Codex show stderr; Copilot shows the JSON."""
+    print(reason, file=sys.stderr)
+    print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
+    return 2
 
 
 def main():
-    command = None
     try:
         payload = json.load(sys.stdin)
         command = str((payload.get("tool_input") or {}).get("command") or "")
-        if not re.search(r"\bpush\b|\bpr\b", command):
+        if not re.search(r"\bpush\b|\bpr\b|\bconfig\b|agent|\.git/|%s" % STAMP, command, re.I):
             return 0
         walk = Walk(payload.get("cwd") or os.getcwd())
         walk.run(commands_of(command))
-        for folder, moved, source in walk.publishes:
-            gate(folder, moved, source)
+        for publish in walk.publishes:
+            gate(*publish)
+        for merge in walk.merges:
+            gate_merge(*merge)
     except Block as reason:
-        print("done-gate: %s" % reason, file=sys.stderr)
-        return 2
+        return deny("done-gate: %s" % reason)
     except Exception as error:  # a broken gate must not let a publish through unnoticed
-        print("done-gate: could not check this command (%r). Run the publish as a plain command." % error,
-              file=sys.stderr)
-        return 2
+        return deny("done-gate: could not check this command (%r). Run the publish as a plain command." % error)
     return 0
 
 

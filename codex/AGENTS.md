@@ -105,7 +105,7 @@ For every coding task, on new and changed code:
 ## Tests and done
 
 - Done means a test covers the changed behaviour and you exercised the feature in the running app; a clean build
-  or analyzer run is not done. Run the completion-gate skill (`done-check`; `before-done` in pi) before claiming
+  or analyzer run is not done. Run the completion-gate skill (`done-check`) before claiming
   it. Pipeline, integration, CLI or UI-flow changes: `live-validation` skill.
 - Test behaviour, not lines: a few tests on the main path plus the one edge case that would really hurt (auth,
   money, data loss, the bug being fixed).
@@ -135,24 +135,6 @@ For every coding task, on new and changed code:
 - Triage findings by concrete failure scenario: correctness and usability bugs first; cosmetic or no-trigger
   findings get a minimal fix or a follow-up note.
 
-## My own repos (owner `ljammula`)
-
-In any other repo, keep the signed-in account and follow that repo's own conventions.
-
-- Every one, new ones too, has `make verify` as the one command for its checks, a short
-  `.claude/skills/verify/SKILL.md` that runs it, and a line naming it in `AGENTS.md` and `README.md`. Run it before
-  committing.
-- `ljammula` is the owner account: commits (global git config), pushes and everything by default. Do NOT add a
-  `Co-Authored-By` trailer for the agent.
-- `narsimha-j` is for code reviews only: reviews, approvals and review comments. It cannot push to repos it
-  doesn't own or resolve review threads there. `gh auth switch --user narsimha-j`, review, then switch back to
-  `ljammula` on every exit path. When all issues are resolved, submit the review as `APPROVE`, not `COMMENT`.
-- In personal or public repos, never write my workplace's name, its repo names or "office" in code, commits,
-  PRs or comments; describe the case generically. Work repos are exempt.
-- Investigations get three doc tiers, kept in sync: a README pointer, a dated append-only history plus a
-  current-status file, and a colleague-facing self-contained HTML committed in the repo (not a hosted Artifact).
-  This is the one standing exception to "no new files unless asked".
-
 ## Docs and agent setup
 
 - Docs describe the current state only: concise, tables and lists, flows as plain-ASCII diagrams in `text` code
@@ -170,6 +152,24 @@ In any other repo, keep the signed-in account and follow that repo's own convent
 After a worktree's PR is merged (`gh pr view <n> --json state` shows `MERGED`), remove it: `git worktree remove
 <path>`, then `git branch -D <branch>` (squash merges never make the branch an ancestor of main, so `-d`
 refuses).
+
+## My own repos (owner `ljammula`)
+
+In any other repo, keep the signed-in account and follow that repo's own conventions.
+
+- Every one, new ones too, has `make verify` as the one command for its checks, a short
+  `.claude/skills/verify/SKILL.md` that runs it, and a line naming it in `AGENTS.md` and `README.md`. Run it before
+  committing.
+- `ljammula` is the owner account: commits (global git config), pushes and everything by default. Do NOT add a
+  `Co-Authored-By` trailer for the agent.
+- `narsimha-j` is for code reviews only: reviews, approvals and review comments. It cannot push to repos it
+  doesn't own or resolve review threads there. `gh auth switch --user narsimha-j`, review, then switch back to
+  `ljammula` on every exit path. When all issues are resolved, submit the review as `APPROVE`, not `COMMENT`.
+- In personal or public repos, never write my workplace's name, its repo names or "office" in code, commits,
+  PRs or comments; describe the case generically. Work repos are exempt.
+- Investigations get three doc tiers, kept in sync: a README pointer, a dated append-only history plus a
+  current-status file, and a colleague-facing self-contained HTML committed in the repo (not a hosted Artifact).
+  This is the one standing exception to "no new files unless asked".
 
 ## Local models
 

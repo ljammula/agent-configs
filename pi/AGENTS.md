@@ -105,7 +105,7 @@ For every coding task, on new and changed code:
 ## Tests and done
 
 - Done means a test covers the changed behaviour and you exercised the feature in the running app; a clean build
-  or analyzer run is not done. Run the completion-gate skill (`done-check`; `before-done` in pi) before claiming
+  or analyzer run is not done. Run the completion-gate skill (`done-check`) before claiming
   it. Pipeline, integration, CLI or UI-flow changes: `live-validation` skill.
 - Test behaviour, not lines: a few tests on the main path plus the one edge case that would really hurt (auth,
   money, data loss, the bug being fixed).
@@ -135,24 +135,6 @@ For every coding task, on new and changed code:
 - Triage findings by concrete failure scenario: correctness and usability bugs first; cosmetic or no-trigger
   findings get a minimal fix or a follow-up note.
 
-## My own repos (owner `ljammula`)
-
-In any other repo, keep the signed-in account and follow that repo's own conventions.
-
-- Every one, new ones too, has `make verify` as the one command for its checks, a short
-  `.claude/skills/verify/SKILL.md` that runs it, and a line naming it in `AGENTS.md` and `README.md`. Run it before
-  committing.
-- `ljammula` is the owner account: commits (global git config), pushes and everything by default. Do NOT add a
-  `Co-Authored-By` trailer for the agent.
-- `narsimha-j` is for code reviews only: reviews, approvals and review comments. It cannot push to repos it
-  doesn't own or resolve review threads there. `gh auth switch --user narsimha-j`, review, then switch back to
-  `ljammula` on every exit path. When all issues are resolved, submit the review as `APPROVE`, not `COMMENT`.
-- In personal or public repos, never write my workplace's name, its repo names or "office" in code, commits,
-  PRs or comments; describe the case generically. Work repos are exempt.
-- Investigations get three doc tiers, kept in sync: a README pointer, a dated append-only history plus a
-  current-status file, and a colleague-facing self-contained HTML committed in the repo (not a hosted Artifact).
-  This is the one standing exception to "no new files unless asked".
-
 ## Docs and agent setup
 
 - Docs describe the current state only: concise, tables and lists, flows as plain-ASCII diagrams in `text` code
@@ -171,8 +153,26 @@ After a worktree's PR is merged (`gh pr view <n> --json state` shows `MERGED`), 
 <path>`, then `git branch -D <branch>` (squash merges never make the branch an ancestor of main, so `-d`
 refuses).
 
-Written for pi. Rules are stated as imperatives on purpose: the models this harness usually runs (local
-ai-stack slots, see below) follow explicit directives far more reliably than they infer intent from prose.
+## My own repos (owner `ljammula`)
+
+In any other repo, keep the signed-in account and follow that repo's own conventions.
+
+- Every one, new ones too, has `make verify` as the one command for its checks, a short
+  `.claude/skills/verify/SKILL.md` that runs it, and a line naming it in `AGENTS.md` and `README.md`. Run it before
+  committing.
+- `ljammula` is the owner account: commits (global git config), pushes and everything by default. Do NOT add a
+  `Co-Authored-By` trailer for the agent.
+- `narsimha-j` is for code reviews only: reviews, approvals and review comments. It cannot push to repos it
+  doesn't own or resolve review threads there. `gh auth switch --user narsimha-j`, review, then switch back to
+  `ljammula` on every exit path. When all issues are resolved, submit the review as `APPROVE`, not `COMMENT`.
+- In personal or public repos, never write my workplace's name, its repo names or "office" in code, commits,
+  PRs or comments; describe the case generically. Work repos are exempt.
+- Investigations get three doc tiers, kept in sync: a README pointer, a dated append-only history plus a
+  current-status file, and a colleague-facing self-contained HTML committed in the repo (not a hosted Artifact).
+  This is the one standing exception to "no new files unless asked".
+
+Written for pi. Rules are stated as imperatives on purpose: small models follow explicit directives far more
+reliably than they infer intent from prose.
 
 ## Working rules in pi
 
@@ -244,6 +244,16 @@ actually exercises the behavior its own comment claims.
    literal `$` and a computed value share a string, and add a test asserting
    the exact rendered text whenever a widget mixes the two.
 
+## Context discipline
+
+A local model's context window is much smaller than a cloud model's. Protect it:
+
+- Never pipe a whole log file into context; search it with `rg` for the
+  failure and read only that range. Save test output to a file and decide
+  pass or fail by exit status.
+- Read the specific part of a file you need (`offset`/`limit`), not the whole file.
+- Search with `rg` and read the hits, rather than reading files to search them.
+
 ## Local execution harness
 
 Do not delegate code edits to a local model via Aider (benchmarked in
@@ -282,14 +292,3 @@ Pi has no built-in sandbox. `protected-paths.ts` guards only Pi's `write` and
 `edit` tools, while `bash` still runs with this user's host permissions. Do not
 treat extension guardrails as filesystem, credential, network, or deployment
 isolation; unattended or untrusted work belongs in an OS/container boundary.
-
-## Context discipline
-
-The local model's context window is much smaller than a cloud model's (set in
-`ai-stack-local.ts`). Protect it:
-
-- Never pipe a whole log file into context; search it with `rg` for the
-  failure and read only that range. Save test output to a file and decide
-  pass or fail by exit status.
-- Read the specific part of a file you need (`offset`/`limit`), not the whole file.
-- Search with `rg` and read the hits, rather than reading files to search them.
