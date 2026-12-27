@@ -6,6 +6,7 @@ verify:
 	python3 -m unittest discover -s tests/learn -t .
 	python3 -m unittest discover -s tests/templates -t .
 	bash tests/codex-review/test.sh
+	bash tests/codex-default/test.sh
 	bash tests/done-gate/test.sh
 	bash tests/model-routing/test.sh
 

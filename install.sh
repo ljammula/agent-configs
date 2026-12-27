@@ -126,6 +126,8 @@ unlink_stale_link "$HOME/.claude/skills/wiring-verify" "$REPO_ROOT/pi/skills/wir
 
 # Codex
 link "$REPO_ROOT/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
+# config.toml holds machine-local settings, so only its default model is set.
+"$REPO_ROOT/codex/set-default-model.sh" "$HOME/.codex/config.toml" gpt-6-luna
 unlink_stale_link "$HOME/.codex/RTK.md" "$REPO_ROOT/codex/RTK.md"
 # The shared skills and karpathy-guidelines moved from codex/skills to claude/skills.
 unlink_managed_skills "$HOME/.codex/skills" "$REPO_ROOT/codex/skills" "${RETIRED_SKILLS[@]}" "${SHARED_SKILLS[@]}" karpathy-guidelines before-done local-summarize

@@ -20,12 +20,12 @@ unavailable or out of budget, not that it failed.
 | Implementation and fixes from a decided brief, weekly usage > 80% | Codex (`codex-implement`) | Sonnet subagent from an `agent-brief` (below 84% only; in conserve mode stop and tell the user) | Codex plan |
 | Review of a routine diff, weekly usage ≤ 80% | Sonnet review subagent | `codex-review` | Subscription |
 | Review of a routine diff, weekly usage > 80% | `codex-review` | `claude-review` | Codex, then API credits |
-| Review of trust-boundary or correctness-critical code (credentials, sandbox, gates, merges), any size | Fresh subagent on the main model that did not write the change | Conserve mode: `codex-review`, plus the main session reads the diff itself | Subscription |
+| Review of trust-boundary or correctness-critical code (credentials, sandbox, gates, merges), any size | Fresh `opus` subagent that did not write the change | Conserve mode: `codex-review`, plus the main session, started on Opus, reads the diff itself | Subscription |
 | Second opinion on a real decision (merge or not, which build, a design fork) | Subagent with `model: "fable"`; say where it disagrees. Skip for small choices | In conserve mode, or where Fable needs usage credits, skip it and say so | Subscription (Fable uses the limits faster) |
 | Searches and mechanical edits against a known list | Haiku subagent (`Explore` for searches) | Main session | Subscription |
 | Long test/e2e/integration log triage | grep for the failure, then read only the matching ranges | — | Free |
 | Quick factual lookups | SearXNG (`local-search`) | WebSearch | Free |
-| Workflow determinism, design, triage of findings, trust-boundary verdicts, merges | Main session | — | Subscription |
+| Workflow determinism, design, triage of findings, trust-boundary verdicts, merges | An `opus` subagent, or a main session started with `claude --model opus` | Conserve mode: ask the user to start one | Subscription |
 
 ## Cheapest model that can do the job
 
@@ -38,7 +38,7 @@ fixed script needs no model at all.
 |---|---|---|
 | Haiku 5.5 (`haiku`) | $0.10 / $0.50 (five times that above 100K-token prompts) | Searches (`Explore`), mechanical edits against a known list (docs, claims tables, plans, renames, deletions), summarising a log that grep cannot narrow, status polling, classification and extraction |
 | Sonnet 5.6 (`sonnet`) | $2 / $10 | Implementation from a decided design; "reproduce → read log → patch → rebuild → rerun" loops; routine review of wiring, tests, docs, deletions and UI |
-| Opus 5.6 (main session) | $4 / $20 | Design passes (read-only, one phase ahead), diagnosis, review of trust-boundary or correctness-critical code (credentials, sandbox/relay, gates, workflow determinism), merge-conflict resolution, final PR judgement, merges. Never downgrade these |
+| Opus 5.6 (`opus`) | $4 / $20 | Design passes (read-only, one phase ahead), diagnosis, review of trust-boundary or correctness-critical code (credentials, sandbox/relay, gates, workflow determinism), merge-conflict resolution, final PR judgement, merges. Never downgrade these |
 | Fable 5.2 (`fable`) | $8 / $40 | One capped second opinion on a real decision, nothing else |
 
 API list prices from
@@ -52,18 +52,21 @@ Where the model is set:
 
 | Where | Model | Set by |
 |---|---|---|
-| Main session | Opus (no `model` set; `opusplan` would mean Sonnet outside plan mode, which bypass-mode sessions rarely enter) | — |
+| Main session | Sonnet, unless `/model` or `--model` says otherwise | `model` in `claude/settings.json` |
+| Codex, no model named | `gpt-6-luna`; `codex-review` names `gpt-6.2-sol` | `codex/set-default-model.sh`, run by `install.sh` |
 | Subagents | Named on every Agent call: a PreToolUse hook refuses an omission, except `Explore` (Haiku) and `fork` (the parent's model); the env value is Sonnet for any path the hook does not cover | `~/.claude/hooks/agent-needs-model.sh`, `env.CLAUDE_CODE_SUBAGENT_MODEL` |
 | `Explore` searches | Haiku | `claude/agents/Explore.md` (replaces the built-in) |
 
-- Switch the main session with `/model`: Sonnet when the whole session is status
-  checks, PR chores and test runs; Opus for diagnosis, design and judging findings.
+- For a session of diagnosis, design or judging findings, start it with
+  `claude --model opus`, or open `/model` and press `s` on Opus (this session only).
+  `/model <name>` saves the pick as the default in the tracked settings file.
 - Keep a Haiku brief and its reading under 100K tokens; past that its price is
   five times higher.
 - A subagent on another model does not inherit the session's `/effort`. Leave
   the default unless a result shows the job needed more.
-- The main session designs, writes the brief, triages findings, integrates and
-  merges. Cheaper tiers do the iteration and routine review.
+- The main session writes the brief, integrates and merges. Cheaper tiers do the
+  iteration and routine review. On Sonnet, take design, trust-boundary verdicts and
+  merge judgement from an `opus` subagent.
 
 ## Conserve mode
 
@@ -100,8 +103,8 @@ allowed.
 - Weekly usage is the "all models" figure the SessionStart hook reports. Codex
   goes first only above 80%: below that, Sonnet subagents can run the live
   checks (servers, ports, the dev environment) that Codex's sandbox cannot.
-- The reviewer finds; the main session gives the workflow-determinism and
-  trust-boundary verdicts.
+- The reviewer finds; Opus (the main session or its `opus`
+  subagent) gives the workflow-determinism and trust-boundary verdicts.
 
 ## Scripts
 
@@ -131,9 +134,9 @@ diff -> weekly usage <= 80%: Sonnet review subagent
      -> weekly usage >  80%: Codex review
         (Claude API review if Codex is unavailable)
 
-trust-boundary diff -> fresh main-model subagent -> main session triages
+trust-boundary diff -> fresh Opus subagent -> Opus triages
 real decision -> Fable subagent -> main session decides and names the disagreement
 long log -> grep for the failure -> read the matching ranges
 quick fact -> SearXNG -> WebSearch if unavailable
-workflow, design, verdicts, merge -> main session
+workflow, design, verdicts, merge -> Opus: main session or an opus subagent
 ```

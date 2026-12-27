@@ -167,10 +167,10 @@ For every coding task, on new and changed code:
 - Work in the main session by default; small changes stay there. Use a subagent when I ask, for delegated work,
   for independent parallel work, for the required review or the Fable opinion.
 - Use the cheapest model that can do the job: Haiku for searches and mechanical work, Sonnet for implementation
-  and routine review, the main model for design, trust-boundary review and merges.
+  and routine review, Opus for design, trust-boundary review and merges.
 - Load `model-routing` before delegating implementation or review, and `agent-brief` before any subagent call.
   At 84% weekly usage or more (conserve mode), Codex implements; if it is unavailable, stop and tell me.
-  Trust-boundary or correctness-critical review (credentials, sandbox, gates, merges) goes to a fresh main-model
+  Trust-boundary or correctness-critical review (credentials, sandbox, gates, merges) goes to a fresh Opus
   subagent that did not write the change (in conserve mode: `codex-review`, plus your own read of the diff); you
   triage and give the verdict.
 - A consult or review brief asks for capped output and passes the diff, not "read the repo". Triage a long log
