@@ -31,14 +31,14 @@ AGENTS="${AGENTS:-claude,codex,copilot,pi}"
 PROFILE="${GIVEN_PROFILE:-$(remembered profile)}"
 PROFILE="${PROFILE:-personal}"
 [[ "$PROFILE" == personal || "$PROFILE" == work ]] || usage
-for agent in ${AGENTS//,/ }; do
-  [[ " claude codex copilot pi " == *" $agent "* ]] || usage
-done
+one="(claude|codex|copilot|pi)"
+[[ "$AGENTS" =~ ^$one(,$one)*$ ]] || usage
 wants() { [[ ",$AGENTS," == *",$1,"* ]]; }
 
 # Fail before changing anything: a half install would look like a whole one.
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "python3 is needed by the hooks every agent runs; install it and rerun." >&2
+# The hook settings name /usr/bin/python3, and bash-guard takes python3 from PATH.
+if ! /usr/bin/python3 -c '' >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+  echo "A working /usr/bin/python3 is needed by the hooks every agent runs (macOS: xcode-select --install)." >&2
   exit 1
 fi
 if wants pi && [[ ! -d "$REPO_ROOT/../pi-harness-hardening/skills" || ! -d "$REPO_ROOT/../pi-harness-hardening/extensions" ]]; then
@@ -347,6 +347,12 @@ install_claude_mods() {
 # The mods enforce this owner's accounts, so a work install leaves them out.
 if wants claude && [[ "$PROFILE" == personal ]]; then
   install_claude_mods
+fi
+
+if [[ "$PROFILE" == work ]]; then
+  for agent in claude codex copilot pi; do
+    wants "$agent" || echo "note: $agent is not selected: its personal files are removed, and this install does not set up its hooks."
+  done
 fi
 
 if [[ -n "$NOT_GATED" ]]; then

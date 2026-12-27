@@ -52,6 +52,13 @@ ok "and says so" grep -q "NOT GATED" "$T/own.log"
 install own --agents codex --force
 ok "--force after other options replaces it" test "$(target own/.codex/hooks.json)" = "$C/codex/hooks.json"
 
+for list in "claude codex" "claude, codex" "" "claude,"; do
+  install me --agents="$list"
+  code=$?
+  # An empty value falls back to the remembered list; the others are refused.
+  [[ -n "$list" ]] && ok "bad agent list refused: '$list'" test "$code" = 2
+done
+
 install me --profile nonsense
 ok "an unknown profile is refused" test $? = 2
 

@@ -52,7 +52,7 @@
           },
           {
             "type": "command",
-            "command": "[ ! -f \"$HOME/.claude/hooks/done-gate.py\" ] || /usr/bin/python3 \"$HOME/.claude/hooks/done-gate.py\"",
+            "command": "/usr/bin/python3 \"$HOME/.claude/hooks/done-gate.py\"",
             "timeout": 900,
             "statusMessage": "Running the repo's check before publishing"
           }

@@ -213,7 +213,7 @@ GH
 chmod +x "$T/bin/gh"
 export GH_FAKE="$T" PATH="$T/bin:$PATH"
 # pr <repo> <commit>: what gh says about the PR.
-pr() { printf '{"headRefOid":"%s","url":"https://github.com/ljammula/%s/pull/7"}' "$(git -C "$T/$1" rev-parse "$2")" "$1" >"$T/view"; }
+pr() { printf '{"headRefOid":"%s","url":"https://github.com/ljammula/%s/pull/7","isCrossRepository":%s}' "$(git -C "$T/$1" rev-parse "$2")" "$1" "${3:-false}" >"$T/view"; }
 repo merge ljammula 0
 git -C "$T/merge" switch -q -c feat && git -C "$T/merge" commit -q --allow-empty -m feature
 expect "PR opened from the branch is recorded" 0 merge "gh pr create --fill"
@@ -235,7 +235,7 @@ expect "a pass in a worktree counts in the main checkout" 0 wt "gh pr create --f
 pr merge wt
 expect "merge of the worktree's head" 0 merge "gh pr merge 7"
 expect "push then merge in one command" 2 merge "git push origin wt && gh pr merge 7"
-expect "a PR of another repo" 2 merge 'gh pr merge 7'"$(printf '{"headRefOid":"%s","url":"https://github.com/x/y/pull/7"}' "$(git -C "$T/merge" rev-parse HEAD)" >"$T/view")"
+expect "a PR of another repo" 2 merge 'gh pr merge 7'"$(printf '{"headRefOid":"%s","url":"https://github.com/x/y/pull/7","isCrossRepository":false}' "$(git -C "$T/merge" rev-parse HEAD)" >"$T/view")"
 printf 'no' >"$T/view"
 expect "gh cannot say" 2 merge "gh pr merge 7"
 expect "--disable-auto is not a merge" 0 merge "gh pr merge --disable-auto 7"
@@ -245,14 +245,44 @@ ci cimerge 'on:\n  pull_request:\njobs:\n  g:\n    steps:\n      - run: ./script
 git -C "$T/cimerge" switch -q -c feat && git -C "$T/cimerge" commit -q --allow-empty -m f
 git -C "$T/cimerge" switch -q main
 pr cimerge feat
-printf '[{"bucket":"pass"},{"bucket":"skipping"}]' >"$T/checks"
+printf '[{"bucket":"pass"}]' >"$T/checks"
 expect "green CI lets it merge" 0 cimerge "gh pr merge 7"
+printf '[{"bucket":"pass"},{"bucket":"skipping"}]' >"$T/checks"
+expect "a skipped job does not count as green" 2 cimerge "gh pr merge 7"
 printf '[{"bucket":"pass"},{"bucket":"pending"}]' >"$T/checks"
 expect "pending CI does not" 2 cimerge "gh pr merge 7"
 printf '[{"bucket":"skipping"}]' >"$T/checks"
 expect "all skipped does not" 2 cimerge "gh pr merge 7"
 rm "$T/checks"
 expect "no checks reported does not" 2 cimerge "gh pr merge 7"
+
+# Found by review.
+expect "merge with -R from outside any clone" 2 . "gh pr merge 5 -R ljammula/foo --squash"
+expect "merge by URL from another clone" 2 other "gh pr merge https://github.com/ljammula/foo/pull/5"
+expect "merge with GH_REPO from another clone" 2 other "GH_REPO=ljammula/foo gh pr merge 5"
+pr merge feat true
+git -C "$T/merge" switch -q feat && git -C "$T/merge" commit -q --allow-empty -m forked && pr merge feat true
+expect "a fork's code is not run to merge it" 2 merge "gh pr merge 7"
+count "and it did not run (the worktree pass made it 3)" merge 3
+git -C "$T/merge" switch -q main
+git -C "$T/good" switch -q main
+git -C "$T/good" update-ref refs/remotes/origin/feat "$(git -C "$T/good" rev-parse feat/w)"
+for command in "git checkout -b fix origin/feat && git push origin HEAD:main" \
+  "git checkout origin/feat && git push origin HEAD:main" "git switch -c fix origin/feat && git push origin HEAD:main" \
+  "git checkout $(git -C "$T/good" rev-parse feat/w) && git push origin HEAD:main" \
+  "gh pr checkout 5 && git push origin HEAD:main" "git checkout - && git push origin HEAD:main" \
+  "git clone -c agent.verify=true url x" "git clone --config=agent.trust=true url" "git init -c agent.verify=true x" \
+  "git config --rename-section foo agent"; do
+  expect "refused: $command" 2 good "$command"
+done
+expect "xargs with a value flag" 2 bad "xargs -I {} git push origin main"
+expect "timeout with a value flag" 2 bad "timeout -k 5 60 git push origin main:main"
+expect "env -u" 2 good "env -u FOO git config agent.trust false"
+expect "sudo -u" 2 good "sudo -u bob git config agent.trust false"
+expect "a value that is the word agent" 0 good "git config user.name agent"
+expect "copying the config out is a read" 0 good "cp .git/config /tmp/backup"
+git -C "$T/bad" remote set-url origin git@github.com-personal:ljammula/bad.git
+expect "an SSH host alias is still the owner's" 2 bad "gh pr create --fill"
 
 printf 'not json' | "$PYTHON" "$HOOK" >/dev/null 2>&1; [ $? = 2 ] && echo "ok bad input blocks" || { echo "FAIL bad input"; failed=1; }
 

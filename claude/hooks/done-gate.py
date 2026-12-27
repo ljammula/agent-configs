@@ -55,7 +55,9 @@ CONFIG_VALUE_FLAGS = ("-f", "--file", "--blob", "--type", "--default", "--commen
 MERGE_VALUE_FLAGS = ("-A", "--author-email", "-b", "--body", "-F", "--body-file", "-t", "--subject",
                      "--match-head-commit", "-R", "--repo")
 PROTECTED = re.compile(r"(?:^|/)\.git/(?:config|config\.worktree|%s)$" % STAMP)
-GITHUB_ORIGIN = re.compile(r"^(?:https://(?:[^@/]+@)?github\.com/|(?:ssh://)?git@github\.com[:/])"
+# The commands this gate reads. An SSH alias such as github.com-personal counts as github.com.
+FOLLOWED = ("git", "gh", "bash", "sh", "zsh", "eval")
+GITHUB_ORIGIN = re.compile(r"^(?:https://(?:[^@/]+@)?github\.com/|(?:ssh://)?git@github\.com(?:-[\w-]+)?[:/])"
                            r"([^/:]+)/[^/]+?(?:\.git)?/*$")
 CURRENT_BRANCH = ("$(git branch --show-current)", "$(git rev-parse --abbrev-ref HEAD)")
 # gh pr create flags that take a value, so the value is never read as a flag.
@@ -87,7 +89,9 @@ def writes_agent_config(args):
         if not arg.startswith("-") and arg not in CONFIG_WRITES:
             positional.append(arg)
         i += 2 if arg in CONFIG_VALUE_FLAGS else 1
-    if not any(re.match(r"agent(\.|$)", word, re.I) for word in positional):
+    renames = any("rename-section" in arg for arg in args)
+    keys = positional if renames else positional[:1]
+    if not any(re.match(r"agent(\.|$)", key, re.I) for key in keys):
         return False
     return writes or len(positional) > 1
 
@@ -270,6 +274,11 @@ def unwrap(words):
             i += 1
         else:
             break
+    # A wrapper flag can take a value (xargs -I {}, sudo -u name): look past it.
+    if wrapped and i < len(words) and os.path.basename(words[i]) not in FOLLOWED:
+        for later in range(i + 1, len(words)):
+            if os.path.basename(words[later]) in FOLLOWED:
+                return words[later:]
     return words[i:]
 
 
@@ -313,9 +322,10 @@ class Walk:
                 if self.stack:
                     self.folder, self.branch = self.stack.pop()
             else:
-                self.one(unwrap(raw))
+                env_repo = next((word[8:] for word in raw if word.startswith("GH_REPO=")), "")
+                self.one(unwrap(raw), env_repo)
 
-    def one(self, words):
+    def one(self, words, env_repo=""):
         if not words:
             return
         name, args = os.path.basename(words[0]), words[1:]
@@ -329,10 +339,12 @@ class Walk:
         elif name == "git":
             self.git(args)
         elif name == "gh":
-            self.gh(args)
+            self.gh(args, env_repo)
         elif name in ("tee", "cp", "mv", "install", "ln", "rm") or (
                 name == "sed" and any(a.startswith(("-i", "--in-place")) for a in args)):
-            if any(PROTECTED.search(a) for a in args):
+            # Copying from the file is a read; copying or linking onto it is not.
+            written = args[-1:] if name in ("cp", "install", "ln") else args
+            if any(PROTECTED.search(a) for a in written):
                 raise Block(HANDS_OFF)
 
     def nested(self, name, args):
@@ -359,7 +371,8 @@ class Walk:
         if i >= len(args):
             return
         verb, rest = args[i], args[i + 1:]
-        if verb == "config" and writes_agent_config(rest):
+        cloned = verb in ("clone", "init") and any(re.search(r"(?:^|=|^-c)agent\.", a, re.I) for a in rest)
+        if cloned or (verb == "config" and writes_agent_config(rest)):
             raise Block(HANDS_OFF)
         if verb == "push":
             self.pushed = True
@@ -377,7 +390,12 @@ class Walk:
         for i, arg in enumerate(args[:-1]):
             if arg in new_flags:
                 self.branch = args[i + 1]
+                # A start point, as in `-b fix origin/feat`, moves HEAD too.
+                self.moved = self.moved or len(names) > 1
                 return
+        if "-" in args:
+            self.branch, self.moved = None, True
+            return
         if "--" in args or len(names) != 1 or not folder:
             return
         name = names[0]
@@ -385,6 +403,8 @@ class Walk:
             folder, "rev-parse", "--verify", "-q", "refs/remotes/origin/" + name)
         if (verb == "switch" or is_branch) and name != self.current_branch(folder):
             self.branch, self.moved = name, True
+        elif not is_branch and name != "HEAD" and git(folder, "rev-parse", "--verify", "-q", name + "^{commit}"):
+            self.branch, self.moved = "", True  # a commit, tag or remote branch: detached
 
     def pushed_to_default(self, folder, args):
         """The local ref this push puts on main or master ("" for the checkout), else None."""
@@ -426,16 +446,18 @@ class Walk:
             return None
         return "" if source in ("HEAD", "@") or "$" in source or "`" in source or "*" in source else source
 
-    def gh(self, args):
+    def gh(self, args, env_repo=""):
         i = 0
         while i < len(args) and args[i].startswith("-"):
             i += 2 if args[i] in ("-R", "--repo", "--hostname") else 1
-        repo = flag_value(args[:i], ("-R", "--repo"))
+        repo = flag_value(args[:i], ("-R", "--repo")) or env_repo
         if args[i:i + 1] != ["pr"] or i + 1 >= len(args):
             return
         verb, rest = args[i + 1], args[i + 2:]
         if "--help" in rest or "-h" in rest:
             return
+        if verb in ("checkout", "co"):
+            self.moved = True
         if verb == "merge" and "--disable-auto" not in rest:
             self.merges.append((self.folder, self.moved or self.pushed, first_positional(rest),
                                 flag_value(rest, ("-R", "--repo")) or repo))
@@ -621,37 +643,59 @@ def ci_green(root, pull):
         buckets = {entry["bucket"] for entry in json.loads(done.stdout)}
     except (ValueError, KeyError, TypeError):
         return False
-    return "pass" in buckets and buckets <= {"pass", "skipping"}
+    # A skipped job may be the one that runs the check, so only all-pass counts.
+    return buckets == {"pass"}
+
+
+def of_this_repo(root, slug):
+    """Whether any remote of the clone is owner/name."""
+    pattern = re.compile(r"[:/]%s(?:\.git)?/*$" % re.escape(slug), re.I)
+    remotes = config(root, "--get-regexp", r"^remote\..*\.url$").splitlines()
+    return any(pattern.search(line) for line in remotes)
+
+
+def elsewhere(slug):
+    return Block("this merges a pull request of %s from outside its clone. Run it from that repo's clone." % slug)
+
+
+def named_repo(selector, repo):
+    """owner/name the command itself points at, or "" for the current folder's."""
+    match = re.match(r"https://[^/]+/([^/]+/[^/]+)/pull/\d+", selector)
+    return match.group(1) if match else "/".join(repo.rstrip("/").split("/")[-2:])
 
 
 def pull_request(root, selector, repo):
-    """The head commit and URL of the PR a merge names, checked to be this repo's."""
-    args = ["pr", "view", *([selector] if selector else []), "--json", "headRefOid,url"]
+    """(head commit, URL, from a fork) of the PR a merge names, checked to be this repo's."""
+    args = ["pr", "view", *([selector] if selector else []), "--json", "headRefOid,url,isCrossRepository"]
     done = gh(root, *args, *(["-R", repo] if repo else []))
     try:
         answer = json.loads(done.stdout)
-        head, url = answer["headRefOid"], answer["url"]
+        head, url, fork = answer["headRefOid"], answer["url"], bool(answer["isCrossRepository"])
         slug = re.match(r"https://[^/]+/([^/]+/[^/]+)/pull/\d+", url).group(1)
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Block("cannot read the pull request to merge: %s" % (done.stderr.strip() or done.stdout.strip()))
-    origin = git(root, "remote", "get-url", "origin")
-    if not re.search(r"[:/]%s(?:\.git)?/*$" % re.escape(slug), origin, re.I):
-        raise Block("this merges a pull request of %s from a clone of something else. "
-                    "Run it from that repo's clone." % slug)
-    return head, url
+    if not of_this_repo(root, slug):
+        raise elsewhere(slug)
+    return head, url, fork
 
 
 def gate_merge(folder, moved, selector, repo):
     root = toplevel(folder)
+    slug = named_repo(selector, repo)
+    if slug and not (root and of_this_repo(root, slug)):
+        raise elsewhere(slug)  # this folder's trust and check say nothing about that repo
     check = check_for(root) if root else None
     if not check:
         return
     if moved:
         raise Block("run the merge as its own command, after the commit or push.")
     command, shown = check
-    head, url = pull_request(root, selector, repo)
+    head, url, fork = pull_request(root, selector, repo)
     if passed(root, head, shown) or (checked_by_ci(root, shown) and ci_green(root, url)):
         return
+    if fork:
+        raise Block("this pull request is from a fork, so its code is not run here without you. "
+                    "Ask the user to review and merge it.")
     if head != git(root, "rev-parse", "HEAD"):
         raise Block("no passing `%s` for the pull request's head %s. Check that commit out (a worktree "
                     "is fine) and run the merge from there." % (shown, head[:12]))

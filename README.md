@@ -32,7 +32,8 @@ make check-hooks                                # prove each installed agent run
   `./install.sh` repeats them.
 - `--profile work` leaves out, and removes if linked: the accounts, workplace rule and home-stack text,
   Claude's personal settings (hooks stay), Codex's default model, the `ai-stack-local` and
-  `project-skill-overlay` pi extensions, and the Claude mods.
+  `project-skill-overlay` pi extensions, and the Claude mods (the personal settings
+  enable them). An agent not in `--agents` loses its personal files and is not set up.
 - With pi selected, `pi-harness-hardening` must be cloned next to this repo, or the install stops
   before changing anything (the `pi/` links are relative).
 - **Codex only:** it skips a new or changed hook until you trust it. Start `codex`, type `/hooks`, trust both.
@@ -80,7 +81,7 @@ git config --unset agent.verify      # back to the default check
 | No check | Blocked in a repo you opted in; allowed, with a note, in one gated only by its owner |
 | Gated commands | `gh pr create` (not `--draft`), `gh pr ready`, `gh pr merge`, `git push` to `main`/`master` |
 | CI | Where a `pull_request` workflow runs that same check, opening a PR is left to CI |
-| Merge | Needs a recorded pass for the PR's head (any worktree), or green PR checks in such a repo, or that commit checked out |
+| Merge | Run from a clone of the PR's repo. Needs a recorded pass for its head (any worktree), or all PR checks passing (none skipped) in such a repo, or that commit checked out. A fork's code is never run by the gate |
 | Time limit | 14 minutes (`DONE_GATE_TIMEOUT`); longer blocks |
 
 It catches habits, not a determined workaround: `gh api`, aliases, scripts that push, a file tool editing
