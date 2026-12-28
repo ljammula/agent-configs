@@ -3,6 +3,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 T="$(mktemp -d)"
+unset GIT_SSH GIT_SSH_COMMAND
 server=""
 trap 'kill $server 2>/dev/null; rm -rf "$T"' EXIT
 export GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL="$T/gitconfig"
@@ -97,6 +98,43 @@ before="$(git -C "$T/both/code/agent-configs" rev-parse HEAD)"
 echo more >"$T/src/agent-configs/claude/more" && publish agent-configs
 get both
 ok "one checkout off main updates neither" test $? = 1 -a "$(git -C "$T/both/code/agent-configs" rev-parse HEAD)" = "$before"
+
+# A checkout that tracks another machine over SSH. The stand-in ssh hangs unless told how long to wait.
+get far
+far="$T/far/code/pi-harness-hardening"
+mkdir -p "$T/ssh-bin"
+printf '#!/bin/sh\ncase "$*" in *BatchMode=yes*ConnectTimeout=*) echo "ssh: cannot reach laptop" >&2; exit 255 ;; esac\necho hung >>"%s/hung"; sleep 5; exit 255\n' "$T" >"$T/ssh-bin/ssh"
+chmod +x "$T/ssh-bin/ssh"
+git -C "$far" remote add laptop user@laptop.invalid:code/pi
+git -C "$far" config branch.main.remote laptop
+git -C "$far" config core.sshCommand "$T/ssh-bin/ssh"
+get far
+ok "a machine that does not answer stops the run" test $? = 1 -a ! -e "$T/hung"
+ok "and the message names the checkout and its remote" grep -q "pi-harness-hardening from its remote 'laptop'" "$T/far.log"
+ok "with ssh's own reason" grep -q "cannot reach laptop" "$T/far.log"
+
+git -C "$far" config --unset core.sshCommand
+mkdir -p "$T/ssh dir" && cp "$T/ssh-bin/ssh" "$T/ssh dir/ssh"
+GIT_SSH="$T/ssh dir/ssh" get far
+ok "GIT_SSH is carried over" grep -q "cannot reach laptop" "$T/far.log"
+
+# Before a clone, an SSH command from a per-folder include must be left to git.
+printf '#!/bin/sh\necho used >>"%s/included"; exit 255\n' "$T" >"$T/ssh-bin/work-ssh"
+chmod +x "$T/ssh-bin/work-ssh"
+git config -f "$T/folderconfig" core.sshCommand "$T/ssh-bin/work-ssh"
+git config -f "$T/incconfig" url."user@host.invalid:".insteadOf "https://github.com/ljammula/"
+git config -f "$T/incconfig" includeIf."gitdir:$T/inc/code/".path "$T/folderconfig"
+GIT_CONFIG_GLOBAL="$T/incconfig" get inc
+ok "a clone keeps the SSH command of its folder" test -e "$T/included"
+
+# A server that refuses the connection is tried once, not again with each sign-in.
+mkdir -p "$T/count"
+printf '#!/bin/sh\ncase " $* " in *" clone "*) echo x >>"%s/tries" ;; esac\nexec /usr/bin/git "$@"\n' "$T" >"$T/count/git"
+printf '#!/bin/sh\n' >"$T/count/gh"
+chmod +x "$T/count/git" "$T/count/gh"
+sed "s#https://github.com/#http://127.0.0.1:1/#g" "$ROOT/get.sh" |
+  HOME="$T/refused" GIT_CONFIG_GLOBAL=/dev/null PATH="$T/count:/usr/bin:/bin" /bin/bash >"$T/refused.log" 2>&1
+ok "a refused connection is tried once" test "$(wc -l <"$T/tries" | tr -d ' ')" = 1
 
 # Private repos behind a password, with a stand-in gh: never ask, use gh's ljammula sign-in.
 for repo in agent-configs pi-harness-hardening; do git -C "$T/remote/$repo.git" update-server-info; done
