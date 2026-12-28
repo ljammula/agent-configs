@@ -90,6 +90,9 @@ It catches habits, not a determined workaround: `gh api`, aliases, scripts that 
 `bash-guard.sh` also runs in all four: it refuses backticks in inline commit or PR text, and a background
 command ending in `&`.
 
+In pi, the `external-effects` extension also refuses `git push`, `gh pr create` and `gh release create` unless pi
+was started with `PI_ALLOW_EXTERNAL_EFFECTS=git-publish`. `make check-hooks` sets that for its own throwaway run.
+
 ## What a repo needs
 
 The skills are installed per machine; each repo supplies its own checks.

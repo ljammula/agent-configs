@@ -181,7 +181,11 @@ def invocation(agent, url, folder):
     extension = os.path.join(folder, "provider.ts")
     with open(extension, "w") as handle:
         handle.write(PI_PROVIDER % {"model": MODEL, "url": url})
-    return (["pi", "-p", "--no-session", "-e", extension, "--provider", MODEL, "--model", MODEL, prompt], {})
+    # pi's external-effects guard refuses every push first. Let this throwaway one past it, for
+    # this run only, so that the publish gate is what gets tested.
+    allowed = os.environ.get("PI_ALLOW_EXTERNAL_EFFECTS", "")
+    return (["pi", "-p", "--no-session", "-e", extension, "--provider", MODEL, "--model", MODEL, prompt],
+            {"PI_ALLOW_EXTERNAL_EFFECTS": ",".join(filter(None, (allowed, "git-publish")))})
 
 
 def git(folder, *args):
