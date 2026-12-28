@@ -21,6 +21,25 @@ client rules.
 
 ## Install
 
+One command on macOS or Linux. It clones into `~/code` (or updates what is there), installs, and checks
+that the hooks run. Run the same command again to update.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ljammula/agent-configs/main/get.sh | bash
+# a work machine
+curl -fsSL https://raw.githubusercontent.com/ljammula/agent-configs/main/get.sh | bash -s -- --agents copilot,pi --profile work
+```
+
+- Needs git, a working `/usr/bin/python3`, and the CLI of each agent you select (a missing one is reported as `NOT PROVEN`).
+- Pi also needs the private `pi-harness-hardening` repo: sign in first with `gh auth login`
+  (another `gh` account may stay the active one).
+- It never discards local changes: a checkout off `main`, or one it cannot fast-forward, stops it.
+- A file of your own where a link should go is kept, listed at the end, and the run exits non-zero.
+- Options are `install.sh`'s, below. `--force` deletes the files it replaces.
+- With Codex the first run ends unproven until you trust the hooks (below); rerun after.
+
+By hand, from a checkout:
+
 ```bash
 ./install.sh                                    # all four agents, personal profile
 ./install.sh --agents copilot,pi --profile work # a work machine
@@ -46,7 +65,7 @@ Default models when none is named: Claude Code uses `sonnet` (`claude/settings.j
 which `install.sh` writes into `~/.codex/config.toml` on every personal-profile run.
 
 `make verify` checks that the generated files are current and runs the instructions, learn, template,
-codex-review, codex-default, done-gate, bash-guard, install and model-routing tests; `make verify-pi` runs
+codex-review, codex-default, done-gate, bash-guard, install, get and model-routing tests; `make verify-pi` runs
 the pi extensions' tests.
 
 Rerunning is safe (e.g. after pulling new skills). Skill directories are linked whole, so a skill's
@@ -124,6 +143,7 @@ runs `install.sh`.
 agent-configs/
 ├── instructions/             # Parts of every agent's instruction file, and build.py that writes them
 ├── work/                     # Generated: instruction files and Claude settings for --profile work
+├── get.sh                    # one-command install or update
 ├── scripts/check-hooks.py    # make check-hooks
 ├── local-ai-stack.md         # Current local model routes, performance, and client rules
 ├── research/                  # pi harness and local-model research records (not installed)
