@@ -17,8 +17,18 @@ LJAMMULA_GH='!f() { test "$1" = get || return 0; t="$(gh auth token --hostname g
 # or another account's), try again with gh's. The gh tokens are only ever offered to github.com.
 quiet_git() {
   local -x GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="" GCM_INTERACTIVE=never
+  # An SSH machine that does not answer, or a stalled transfer, fails; slow progress is fine. An HTTPS
+  # connect still waits for the system's own limit, but is only tried once.
+  local -x GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=60
+  [[ -z "${SSH_COMMAND:-}" ]] ||
+    local -x GIT_SSH_COMMAND="$SSH_COMMAND -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15"
   local helper first
   first="$(git "$@" 2>&1)" && return 0
+  # Another sign-in does not help with SSH, or with a server that does not answer.
+  case "$first" in
+    *"Could not read from remote repository"* | *"timed out"* | *"too slow"* | \
+    *"Failed to connect"* | *"Couldn't connect"* | *"connection timeout"* | *"Could not resolve"*) printf '%s\n' "$first" >&2; return 1 ;;
+  esac
   if command -v gh >/dev/null 2>&1; then
     for helper in "$LJAMMULA_GH" '!gh auth git-credential'; do
       git -c credential.helper= -c "credential.https://github.com.helper=$helper" "$@" >/dev/null 2>&1 && return 0
@@ -40,15 +50,19 @@ on_main() {
 # turns `set -e` off in here, so every step says what happens when it fails.
 fetch() {
   local dir="$HOME/code/$1"
+  local SSH_COMMAND=""
   if [[ ! -e "$dir/.git" ]]; then
     quiet_git clone -q "https://github.com/ljammula/$1.git" "$dir" || return 1
     echo "cloned $dir"
     return 0
   fi
+  # GIT_SSH_COMMAND, set in quiet_git, hides core.sshCommand and GIT_SSH, so carry them over. Only
+  # for a checkout: before a clone, git cannot say what a per-folder include would set.
+  SSH_COMMAND="${GIT_SSH_COMMAND:-$(git -C "$dir" config core.sshCommand || printf '%q' "${GIT_SSH:-ssh}")}"
   # Refused by git, with everything left in place, if local changes or commits are in the way.
   # Autostash is off: it would put conflict markers into files the agents are reading.
   quiet_git -C "$dir" -c merge.autostash=false -c rebase.autostash=false pull -q --ff-only --no-rebase ||
-    stop "Could not update $dir. Nothing was discarded; see git's message above."
+    stop "Could not update $dir from its remote '$(git -C "$dir" config branch.main.remote || true)'. Nothing was discarded; see git's message above."
   echo "updated $dir"
 }
 
