@@ -64,6 +64,21 @@ in the conversation.
 - After a stop or failure, post-mortem first: was the goal or the vehicle wrong? Answer that before choosing the
   next vehicle.
 
+## Plans and designs
+
+For a plan or design you ask me to approve; not for a small change, a single question or a grilling round:
+
+- First have a fresh reviewer that did not write it try to break it, given the goal and the plan, not your reasons.
+  It looks for unstated assumptions, what the code already does, and a simpler way. Fix what holds up, then show
+  me the plan, the verdict and what changed.
+- Who reviews: Claude Code, as `model-routing` says. Copilot CLI, `/rubber-duck`, unless it already critiqued this
+  plan. Codex, a fresh subagent told not to edit, on `gpt-6.1-terra` if you can set its model. Pi, a fresh `pi -p`
+  on a cloud model stronger than yours, if one is configured. Never another agent's CLI.
+- One review before I see it, even if it changes the approach; another only if I then change the approach. If none
+  can run, say "not independently reviewed"; never present your own reread as the verdict.
+- Show, in the conversation, the layout or flow and one worked example (commands or screens; say which don't
+  exist yet).
+
 ## Changing code
 
 - Smallest change that works; no planning documents unless I ask (the one-page plan for a new build is the

@@ -21,6 +21,7 @@ unavailable or out of budget, not that it failed.
 | Review of a routine diff, weekly usage ≤ 80% | Sonnet review subagent | `bin/codex-review` | Subscription |
 | Review of a routine diff, weekly usage > 80% | `bin/codex-review` | `bin/claude-review` | Codex, then API credits |
 | Review of trust-boundary or correctness-critical code (credentials, sandbox, gates, merges), any size | Fresh `opus` subagent that did not write the change | Conserve mode: `bin/codex-review`, plus the main session, started on Opus (ask the user for one if it is not), reads the diff itself | Subscription |
+| Review of a plan or design before the user is asked to approve it | Fresh `opus` subagent that did not write it, one round | Conserve mode: skip it and say so | Subscription |
 | Second opinion on a real decision (merge or not, which build, a design fork) | Subagent with `model: "fable"`; say where it disagrees. Skip for small choices | In conserve mode, or where Fable needs usage credits, skip it and say so | Subscription (Fable uses the limits faster) |
 | Searches and mechanical edits against a known list | Haiku subagent (`Explore` for searches) | Main session | Subscription |
 | Long test/e2e/integration log triage | grep for the failure, then read only the matching ranges | — | Free |
