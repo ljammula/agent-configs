@@ -10,27 +10,45 @@ stop() {
   exit 1
 }
 
-# git that fails instead of waiting for a password. If git's own saved sign-in does not work (none,
-# or another account's), try again with gh's.
+# Answers git with ljammula's gh sign-in, even when another gh account is the active one.
+LJAMMULA_GH='!f() { test "$1" = get || return 0; t="$(gh auth token --hostname github.com --user ljammula 2>/dev/null)" || return 0; echo username=ljammula; echo "password=$t"; }; f'
+
+# git that fails instead of asking for a password. If git's own saved sign-in does not work (none,
+# or another account's), try again with gh's. The gh tokens are only ever offered to github.com.
 quiet_git() {
-  GIT_TERMINAL_PROMPT=0 git "$@" && return 0
-  command -v gh >/dev/null 2>&1 || return 1
-  GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"
+  local -x GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="" GCM_INTERACTIVE=never
+  local helper first
+  first="$(git "$@" 2>&1)" && return 0
+  if command -v gh >/dev/null 2>&1; then
+    for helper in "$LJAMMULA_GH" '!gh auth git-credential'; do
+      git -c credential.helper= -c "credential.https://github.com.helper=$helper" "$@" >/dev/null 2>&1 && return 0
+    done
+  fi
+  printf '%s\n' "$first" >&2
+  return 1
+}
+
+# Both checkouts are looked at before either is touched.
+on_main() {
+  local dir="$HOME/code/$1" branch
+  [[ -e "$dir/.git" ]] || return 0
+  branch="$(git -C "$dir" branch --show-current)" || stop "git cannot read $dir."
+  [[ "$branch" == main ]] || stop "$dir is on '${branch:-no branch}', not main. Switch it to main and rerun."
 }
 
 # fetch <repo>: clone it into ~/code, or fast-forward its main. Callers use `fetch ... ||`, which
 # turns `set -e` off in here, so every step says what happens when it fails.
 fetch() {
-  local dir="$HOME/code/$1" branch
+  local dir="$HOME/code/$1"
   if [[ ! -e "$dir/.git" ]]; then
     quiet_git clone -q "https://github.com/ljammula/$1.git" "$dir" || return 1
     echo "cloned $dir"
     return 0
   fi
-  branch="$(git -C "$dir" branch --show-current)" || return 1
-  [[ "$branch" == main ]] || stop "$dir is on '${branch:-no branch}', not main. Switch it to main and rerun."
   # Refused by git, with everything left in place, if local changes or commits are in the way.
-  quiet_git -C "$dir" pull -q --ff-only || stop "Could not update $dir. Nothing was discarded; see git's message above."
+  # Autostash is off: it would put conflict markers into files the agents are reading.
+  quiet_git -C "$dir" -c merge.autostash=false -c rebase.autostash=false pull -q --ff-only --no-rebase ||
+    stop "Could not update $dir. Nothing was discarded; see git's message above."
   echo "updated $dir"
 }
 
@@ -49,17 +67,31 @@ wants_pi() {
 }
 
 main() {
+  local pi="" unproven="" skipped=""
   git --version >/dev/null 2>&1 || stop "git is needed (macOS: xcode-select --install)."
+  if wants_pi "$@"; then pi=1; fi
   mkdir -p "$HOME/code"
+  on_main agent-configs
+  [[ -z "$pi" ]] || on_main pi-harness-hardening
   fetch agent-configs || stop "Could not clone agent-configs into ~/code; see git's message above."
-  if wants_pi "$@"; then
+  if [[ -n "$pi" ]]; then
     fetch pi-harness-hardening || stop "Pi needs the private repo ljammula/pi-harness-hardening. Sign in with
-'gh auth login' (or 'gh auth switch') as ljammula and rerun, or leave Pi out: ... | bash -s -- --agents claude,codex,copilot"
+'gh auth login' as ljammula and rerun, or leave Pi out: ... | bash -s -- --agents claude,codex,copilot"
   fi
-  "$HOME/code/agent-configs/install.sh" "$@" </dev/null
+
+  LOG="$(mktemp)"
+  trap 'rm -f "$LOG"' EXIT
+  "$HOME/code/agent-configs/install.sh" "$@" </dev/null 2>&1 | tee "$LOG"
   echo "Checking that the hooks run..."
-  python3 "$HOME/code/agent-configs/scripts/check-hooks.py" </dev/null ||
+  python3 "$HOME/code/agent-configs/scripts/check-hooks.py" </dev/null || unproven=1
+  skipped="$(sed -n 's/^skip (exists[^)]*): /  /p' "$LOG")"
+  if [[ -n "$skipped" ]]; then
+    printf 'Left as they were, because they are not this repo'\''s:\n%s\n' "$skipped" >&2
+    echo "Move them aside and rerun, or rerun with --force, which deletes them." >&2
+  fi
+  [[ -z "$unproven" ]] ||
     stop "Installed, but not every hook is proven: see the lines above, fix, and rerun the same command."
+  [[ -z "$skipped" ]] || stop "Installed, but this machine does not match yet: see the files above."
 }
 
 # On one line, so bash has read all of it before anything can touch stdin.

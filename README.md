@@ -30,9 +30,11 @@ curl -fsSL https://raw.githubusercontent.com/ljammula/agent-configs/main/get.sh 
 curl -fsSL https://raw.githubusercontent.com/ljammula/agent-configs/main/get.sh | bash -s -- --agents copilot,pi --profile work
 ```
 
-- Needs git and python3, plus the CLI of each agent you select (a missing one is reported as `NOT PROVEN`).
-- Pi also needs the private `pi-harness-hardening` repo: sign in first with `gh auth login`.
+- Needs git, a working `/usr/bin/python3`, and the CLI of each agent you select (a missing one is reported as `NOT PROVEN`).
+- Pi also needs the private `pi-harness-hardening` repo: sign in first with `gh auth login`
+  (another `gh` account may stay the active one).
 - It never discards local changes: a checkout off `main`, or one it cannot fast-forward, stops it.
+- A file of your own where a link should go is kept, listed at the end, and the run exits non-zero.
 - Options are `install.sh`'s, below. `--force` deletes the files it replaces.
 - With Codex the first run ends unproven until you trust the hooks (below); rerun after.
 
