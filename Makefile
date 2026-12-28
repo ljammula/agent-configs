@@ -12,6 +12,7 @@ verify:
 	bash tests/done-gate/test.sh
 	bash tests/bash-guard/test.sh
 	bash tests/install/test.sh
+	bash tests/get/test.sh
 	bash tests/model-routing/test.sh
 
 # The pi extensions. Needs `npm install` in pi/ first.
