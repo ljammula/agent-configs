@@ -251,6 +251,9 @@ def chosen():
 
 
 def main(argv):
+    # An exported GIT_DIR (as inside a git hook) would point the throwaway repo, and its push, at a real one.
+    for key in [key for key in os.environ if key.startswith("GIT_")]:
+        del os.environ[key]
     agents = argv or [a for a in chosen() if a] or ["claude", "codex", "copilot", "pi"]
     unknown = [a for a in agents if a not in ("claude", "codex", "copilot", "pi")]
     if unknown:
