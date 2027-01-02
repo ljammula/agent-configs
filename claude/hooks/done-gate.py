@@ -19,7 +19,9 @@ and command in the git dir.
 
 Where a workflow runs that same check on every pull request, opening a PR is
 left to CI. A merge needs a recorded pass for the PR's head commit, or green
-pull request checks there, or that commit checked out here.
+pull request checks there, or that commit checked out here. It must also pass
+that commit as --match-head-commit, so GitHub refuses it if the PR moves on, and
+--auto and --admin are refused.
 
 It also refuses commands that change the agent.* git settings, so the agent
 cannot pick its own check. It reads the command text, so it catches habits, not
@@ -324,7 +326,7 @@ class Walk:
         self.moved = False
         self.stack = []
         self.publishes = []  # (folder, moved, ref pushed to main or None for a PR, repo named)
-        self.merges = []  # (folder, moved or pushed first, PR selector, -R repo)
+        self.merges = []  # (folder, moved or pushed first, PR selector, -R repo, arguments)
         self.pushed = False
         self.left = None  # the branch the command last switched away from
         self.gh_repo = os.environ.get("GH_REPO", "")
@@ -483,7 +485,7 @@ class Walk:
             self.go(self.folder, "")  # the PR's branch, which is not known here
         if verb == "merge" and "--disable-auto" not in rest:
             self.merges.append((self.folder, self.moved or self.pushed, first_positional(rest),
-                                flag_value(rest, ("-R", "--repo")) or repo))
+                                flag_value(rest, ("-R", "--repo")) or repo, rest))
         creates = verb in ("create", "new") and not is_draft(rest)
         if creates or (verb == "ready" and "--undo" not in rest):
             named = flag_value(rest, ("-R", "--repo")) or repo
@@ -508,6 +510,18 @@ def first_positional(args):
             return args[i]
         i += 2 if args[i] in MERGE_VALUE_FLAGS else 1
     return ""
+
+
+def merge_flag(args, name):
+    """A gh pr merge flag's value, "" for a switch, None when absent. The last one wins, as in gh."""
+    value, i = None, 0
+    while i < len(args):
+        flag, equals, given = args[i].partition("=")
+        step = 2 if args[i] in MERGE_VALUE_FLAGS else 1
+        if flag == name:
+            value = given if equals else " ".join(args[i + 1:i + step])
+        i += step
+    return value
 
 
 def is_draft(args):
@@ -706,7 +720,26 @@ def pull_request(root, selector, repo):
     return head, url, fork
 
 
-def gate_merge(folder, moved, selector, repo):
+def refuse_unpinned(args):
+    if merge_flag(args, "--auto") is not None:
+        raise Block("--auto merges later, with whatever has been pushed by then. Wait for the checks, then merge "
+                    "with --match-head-commit.")
+    if merge_flag(args, "--admin") is not None:
+        raise Block("--admin skips the rules set on GitHub. Ask the user to run this merge.")
+
+
+def require_pinned(args, head):
+    """The merge must name the PR's current head, so a later push cannot slip in."""
+    pinned = merge_flag(args, "--match-head-commit")
+    if pinned is None:
+        raise Block("add --match-head-commit with the full SHA you reviewed and checked. "
+                    "The pull request's head is %s." % head)
+    if pinned != head:
+        raise Block("--match-head-commit is %s but the pull request's head is %s. Write the full SHA out, and "
+                    "review and check any commit you have not seen." % (pinned or "empty", head))
+
+
+def gate_merge(folder, moved, selector, repo, args):
     root = toplevel(folder)
     slug = named_repo(selector, repo)
     if slug and not (root and of_this_repo(root, slug)):
@@ -714,10 +747,12 @@ def gate_merge(folder, moved, selector, repo):
     check = check_for(root) if root else None
     if not check:
         return
+    refuse_unpinned(args)
     if moved:
         raise Block("run the merge as its own command, after the commit or push.")
     command, shown = check
     head, url, fork = pull_request(root, selector, repo)
+    require_pinned(args, head)
     if passed(root, head, shown) or (checked_by_ci(root, shown) and ci_green(root, url)):
         return
     if fork:
