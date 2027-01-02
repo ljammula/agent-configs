@@ -215,27 +215,54 @@ chmod +x "$T/bin/gh"
 export GH_FAKE="$T" PATH="$T/bin:$PATH"
 # pr <repo> <commit>: what gh says about the PR.
 pr() { printf '{"headRefOid":"%s","url":"https://github.com/ljammula/%s/pull/7","isCrossRepository":%s}' "$(git -C "$T/$1" rev-parse "$2")" "$1" "${3:-false}" >"$T/view"; }
+# merge <name> <exit code> <folder> <extra arguments>: a merge that names the PR's head, as agents are told to.
+merge() { expect "$1" "$2" "$3" "gh pr merge 7 --squash --match-head-commit $(jq -r .headRefOid "$T/view") ${4:-}"; }
+# says <name> <text>: the last refusal gave this reason.
+says() { if grep -qF -- "$2" "$T/out"; then echo "ok $1"; else echo "FAIL $1"; sed 's/^/    /' "$T/out"; failed=1; fi; }
 repo merge ljammula 0
 git -C "$T/merge" switch -q -c feat && git -C "$T/merge" commit -q --allow-empty -m feature
 expect "PR opened from the branch is recorded" 0 merge "gh pr create --fill"
 git -C "$T/merge" switch -q main
 pr merge feat
-expect "merge from main of a recorded head" 0 merge "gh pr merge 7 --squash"
+merge "merge from main of a recorded head" 0 merge
 count "without running it again" merge 1
 git -C "$T/merge" switch -q feat && git -C "$T/merge" commit -q --allow-empty -m more
 git -C "$T/merge" switch -q main
 pr merge feat
-expect "an unchecked head is blocked" 2 merge "gh pr merge --squash 7"
+merge "an unchecked head is blocked" 2 merge
+says "because it has no passing check" "no passing"
 git -C "$T/merge" switch -q feat
-expect "checked out, so the check runs" 0 merge "gh pr merge 7 -s"
+merge "checked out, so the check runs" 0 merge
 count "and it ran" merge 2
 git -C "$T/merge" switch -q main
 git -C "$T/merge" worktree add -q "$T/wt" -b wt && git -C "$T/wt" commit -q --allow-empty -m wt
 mkdir -p "$T/wt/scripts"
 expect "a pass in a worktree counts in the main checkout" 0 wt "gh pr create --fill"
 pr merge wt
-expect "merge of the worktree's head" 0 merge "gh pr merge 7"
-expect "push then merge in one command" 2 merge "git push origin wt && gh pr merge 7"
+merge "merge of the worktree's head" 0 merge
+merge "and from the worktree itself" 0 wt
+expect "and without a number there" 0 wt "gh pr merge -s --match-head-commit=$(git -C "$T/wt" rev-parse HEAD)"
+# The merge must name the head that passed, and happen now.
+expect "no commit named" 2 merge "gh pr merge 7 --squash"
+says "and the refusal gives the head" "$(git -C "$T/wt" rev-parse HEAD)"
+expect "an older commit named" 2 merge "gh pr merge 7 --squash --match-head-commit $(git -C "$T/merge" rev-parse main)"
+says "because the head moved on" "the pull request's head is"
+expect "a shortened commit" 2 merge "gh pr merge 7 --match-head-commit $(git -C "$T/wt" rev-parse --short HEAD)"
+expect "a commit kept in a variable" 2 merge 'gh pr merge 7 --match-head-commit "$sha"'
+expect "a commit only mentioned in the body" 2 merge "gh pr merge 7 --body --match-head-commit=$(git -C "$T/wt" rev-parse HEAD)"
+merge "a later commit flag wins, as in gh" 2 merge "--match-head-commit 0000000"
+for flag in --auto --auto=true --admin; do
+  merge "refused: $flag" 2 merge "$flag"
+  says "with the reason" "${flag%%=*} "
+done
+expect "the repo named between pr and merge" 2 merge "gh pr -R ljammula/merge merge 7 --auto"
+expect "a switch there" 2 merge "gh pr --auto=true merge 7 --match-head-commit $(git -C "$T/wt" rev-parse HEAD)"
+says "because of the switch" "--auto merges later"
+expect "gh pr --help create" 0 bad "gh pr --help create"
+expect "and another repo named there" 2 merge "gh pr --repo ljammula/foo merge 7"
+merge "a subject that is --auto" 0 merge "--subject --auto"
+expect "push then merge in one command" 2 merge "git push origin wt && gh pr merge 7 --match-head-commit $(git -C "$T/wt" rev-parse HEAD)"
+says "because the push came first" "its own command"
 expect "a PR of another repo" 2 merge 'gh pr merge 7'"$(printf '{"headRefOid":"%s","url":"https://github.com/x/y/pull/7","isCrossRepository":false}' "$(git -C "$T/merge" rev-parse HEAD)" >"$T/view")"
 printf 'no' >"$T/view"
 expect "gh cannot say" 2 merge "gh pr merge 7"
@@ -247,15 +274,15 @@ git -C "$T/cimerge" switch -q -c feat && git -C "$T/cimerge" commit -q --allow-e
 git -C "$T/cimerge" switch -q main
 pr cimerge feat
 printf '[{"bucket":"pass"}]' >"$T/checks"
-expect "green CI lets it merge" 0 cimerge "gh pr merge 7"
+merge "green CI lets it merge" 0 cimerge
 printf '[{"bucket":"pass"},{"bucket":"skipping"}]' >"$T/checks"
-expect "a skipped job does not count as green" 2 cimerge "gh pr merge 7"
+merge "a skipped job does not count as green" 2 cimerge
 printf '[{"bucket":"pass"},{"bucket":"pending"}]' >"$T/checks"
-expect "pending CI does not" 2 cimerge "gh pr merge 7"
+merge "pending CI does not" 2 cimerge
 printf '[{"bucket":"skipping"}]' >"$T/checks"
-expect "all skipped does not" 2 cimerge "gh pr merge 7"
+merge "all skipped does not" 2 cimerge
 rm "$T/checks"
-expect "no checks reported does not" 2 cimerge "gh pr merge 7"
+merge "no checks reported does not" 2 cimerge
 
 # Found by review.
 expect "merge with -R from outside any clone" 2 . "gh pr merge 5 -R ljammula/foo --squash"
@@ -263,7 +290,8 @@ expect "merge by URL from another clone" 2 other "gh pr merge https://github.com
 expect "merge with GH_REPO from another clone" 2 other "GH_REPO=ljammula/foo gh pr merge 5"
 pr merge feat true
 git -C "$T/merge" switch -q feat && git -C "$T/merge" commit -q --allow-empty -m forked && pr merge feat true
-expect "a fork's code is not run to merge it" 2 merge "gh pr merge 7"
+merge "a fork's code is not run to merge it" 2 merge
+says "because it is a fork" "from a fork"
 count "and it did not run (the worktree pass made it 3)" merge 3
 git -C "$T/merge" switch -q main
 git -C "$T/good" switch -q main

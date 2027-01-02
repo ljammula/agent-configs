@@ -14,11 +14,24 @@ is in [references/why.md](references/why.md).
 
 ## Steps
 
-1. **Diff pass, sized by risk.** Give a reviewer the diff (or document) and the
-   contract it must meet (spec, invariants, sources), never your own conclusion
-   or reasoning: a reviewer handed the author's claim tends to confirm it. Say
-   that "no findings" is a valid answer. Fix every finding with a concrete
-   failure scenario.
+1. **Diff pass, sized by risk.** Give a reviewer the ticket or the user's own
+   words, copied word for word, then the diff (or document) and any other
+   contract it must meet (spec, invariants, sources), never your own summary,
+   conclusion or reasoning: a reviewer handed the author's claim tends to
+   confirm it. Say that "no findings" is a valid answer. Fix every finding with
+   a concrete failure scenario.
+
+   **Ticket check**, by the same reviewer in the same round. Before the diff, it
+   lists what the ticket asks for. Then it maps each item to a test that fails
+   with the change reverted, or to a real run; anything else is unproven. If it
+   cannot run commands, run what it names yourself, in a scratch worktree. Give
+   it the brief from a file: a quoted ticket can hold backticks or `$(...)`.
+
+   The PR body has the quoted ticket, then that list as "Done means", each item
+   with its proof. Say plainly, there and in your report, what is unproven or
+   ambiguous, or that there was no ticket. Cut secrets, and anything private that
+   the PR's readers should not see, from the quote and mark the cut. For a trivial
+   change (typo, comment), the quote and one line of proof are enough.
 
    | Change | Reviewer |
    |---|---|
@@ -27,9 +40,10 @@ is in [references/why.md](references/why.md).
 
    | Agent | How |
    |---|---|
-   | Claude Code | Fresh subagent (`model: "opus"` or `"sonnet"`), or `/code-review` (`high` from an Opus session, else `medium`); `model-routing` says who reviews in conserve mode |
-   | Copilot CLI | `/review`, then `/rubber-duck` unless the change is routine |
-   | Codex | `codex -c model="gpt-6.1-terra" review --base <default branch>` (`--uncommitted` before the commit), when budget allows |
+   | Claude Code | Fresh subagent (`model: "opus"` or `"sonnet"`), or in conserve mode the script `model-routing` names, with the ticket as a contract file. `/code-review` takes no ticket, so it is only an extra |
+   | Copilot CLI | `/review` with the brief, then `/rubber-duck` unless the change is routine |
+   | Codex | `codex exec -m gpt-6.1-terra --sandbox read-only - < <brief file>`, when budget allows (`codex review --base` takes no ticket) |
+   | Pi | A fresh `pi -p` on a cloud model stronger than yours, if one is configured |
 2. **Subsystem pass.** When the change wires into existing code, review the
    touched files *as they now stand*, not just the diff. A delta-only review
    cannot find a bug in adjacent code nobody touched this time. Done when

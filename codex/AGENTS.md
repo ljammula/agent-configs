@@ -140,10 +140,14 @@ For every coding task, on new and changed code:
 ## PRs and merging
 
 - Before creating or pushing a PR: `pre-pr-review` skill.
-- Every code change gets an adversarial review by a reviewer that did not write it. A small fix gets one round:
-  fix, rerun the tests, done. Security, money, data or large changes get a second look. Never more than two
-  rounds.
-- When I've asked for a merge or granted one: `gh pr merge --squash`, run from the main checkout.
+- Every code change gets an adversarial review by a reviewer that did not write it and starts from my original
+  ticket or words, not your summary. A small fix gets one round: fix, rerun the tests, done. Security, money, data
+  or large changes get a second look. Never more than two rounds.
+- When you ask me to merge, say which parts of the ticket are unproven, and name any change to: the Makefile or
+  check scripts, `.github/`, agent hooks, settings or instructions, auth, migrations, dependencies, or a deleted,
+  skipped or loosened test.
+- When I've asked for a merge or granted one: `gh pr merge <number> --squash --match-head-commit <full SHA you
+  reviewed and checked>`, run from the main checkout. Never `--auto` or `--admin`; if it needs one, hand it to me.
 - When merging several PRs into one branch, update each branch and re-run its checks before the next merge.
 - A rebased branch already on origin: push it as `<name>-rebased` and open the PR from that, never force-push.
 - Write commit messages and PR/review bodies to a file and pass `git commit -F <file>` / `gh ... --body-file
