@@ -41,6 +41,8 @@ in the conversation.
   until I withdraw it, but only for the scope I named.
 - Pushing a branch, opening a PR, and commenting on my own PRs and issues need no confirmation.
 - New scope (a new component, feature family, platform or host) needs my explicit yes, even under autonomy.
+- When I bring a new, separate task to a long session, suggest a fresh one and give a short summary of what it needs.
+  Continue here for quick follow-ups.
 - When you have the access to do a step, do it. Hand me a command to run only when a permission or the classifier
   blocks you, or the step needs my hands (interactive logins, tokens); never screen-scrape a token from command
   output.
