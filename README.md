@@ -100,7 +100,7 @@ git config --unset agent.verify      # back to the default check
 | No check | Blocked in a repo you opted in; allowed, with a note, in one gated only by its owner |
 | Gated commands | `gh pr create` (not `--draft`), `gh pr ready`, `gh pr merge`, `git push` to `main`/`master` |
 | CI | Where a `pull_request` workflow runs that same check, opening a PR is left to CI |
-| Merge | `gh pr merge <number> --squash --match-head-commit <full SHA of the PR's head>`; `--auto` and `--admin` are refused, so run those yourself. Run from a clone of the PR's repo. Needs a recorded pass for its head (any worktree), or all PR checks passing (none skipped) in such a repo, or that commit checked out. A fork's code is never run by the gate |
+| Merge | `gh pr merge <number> --squash --match-head-commit <full SHA of the PR's head>`. In a repo with a check, `--auto` and `--admin` are refused, so run those yourself. Run from a clone of the PR's repo. Needs a recorded pass for its head (any worktree), or all PR checks passing (none skipped) in such a repo, or that commit checked out. A fork's code is never run by the gate |
 | Time limit | 14 minutes (`DONE_GATE_TIMEOUT`); longer blocks |
 
 It catches habits, not a determined workaround. Not seen: `gh api` (REST or GraphQL), GitHub tools from an MCP

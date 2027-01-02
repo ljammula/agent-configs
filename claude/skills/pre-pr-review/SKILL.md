@@ -24,14 +24,14 @@ is in [references/why.md](references/why.md).
    **Ticket check**, by the same reviewer in the same round. Before the diff, it
    lists what the ticket asks for. Then it maps each item to a test that fails
    with the change reverted, or to a real run; anything else is unproven. If it
-   cannot run commands, run what it names yourself, in a scratch worktree. A
-   review command that cannot be given the ticket does not count for this.
+   cannot run commands, run what it names yourself, in a scratch worktree. Give
+   it the brief from a file: a quoted ticket can hold backticks or `$(...)`.
 
    The PR body has the quoted ticket, then that list as "Done means", each item
    with its proof. Say plainly, there and in your report, what is unproven or
-   ambiguous, or that there was no ticket. In a public repo, cut secrets and
-   private details from the quote and mark the cut. For a trivial change (typo,
-   comment), the quote and one line of proof are enough.
+   ambiguous, or that there was no ticket. Cut secrets, and anything private that
+   the PR's readers should not see, from the quote and mark the cut. For a trivial
+   change (typo, comment), the quote and one line of proof are enough.
 
    | Change | Reviewer |
    |---|---|
@@ -40,9 +40,9 @@ is in [references/why.md](references/why.md).
 
    | Agent | How |
    |---|---|
-   | Claude Code | Fresh subagent (`model: "opus"` or `"sonnet"`), or `/code-review` (`high` from an Opus session, else `medium`); `model-routing` says who reviews in conserve mode |
-   | Copilot CLI | `/review`, then `/rubber-duck` unless the change is routine |
-   | Codex | `codex exec -m gpt-6.1-terra --sandbox read-only "<brief>"`, when budget allows (`codex review --base` takes no ticket) |
+   | Claude Code | Fresh subagent (`model: "opus"` or `"sonnet"`), or in conserve mode the script `model-routing` names, with the ticket as a contract file. `/code-review` takes no ticket, so it is only an extra |
+   | Copilot CLI | `/review` with the brief, then `/rubber-duck` unless the change is routine |
+   | Codex | `codex exec -m gpt-6.1-terra --sandbox read-only - < <brief file>`, when budget allows (`codex review --base` takes no ticket) |
    | Pi | A fresh `pi -p` on a cloud model stronger than yours, if one is configured |
 2. **Subsystem pass.** When the change wires into existing code, review the
    touched files *as they now stand*, not just the diff. A delta-only review

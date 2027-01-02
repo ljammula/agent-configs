@@ -476,9 +476,15 @@ class Walk:
         while i < len(args) and args[i].startswith("-"):
             i += 2 if args[i] in ("-R", "--repo", "--hostname") else 1
         repo = flag_value(args[:i], ("-R", "--repo")) or env_repo or self.gh_repo
-        if args[i:i + 1] != ["pr"] or i + 1 >= len(args):
+        if args[i:i + 1] != ["pr"]:
             return
-        verb, rest = args[i + 1], args[i + 2:]
+        pr, i = i, i + 1
+        while i < len(args) and args[i].startswith("-"):  # gh pr -R owner/name merge
+            i += 2 if args[i] in ("-R", "--repo") else 1
+        if i >= len(args):
+            return
+        repo = flag_value(args[pr:i], ("-R", "--repo")) or repo
+        verb, rest = args[i], args[i + 1:]
         if "--help" in rest or "-h" in rest:
             return
         if verb in ("checkout", "co"):
@@ -725,7 +731,8 @@ def refuse_unpinned(args):
         raise Block("--auto merges later, with whatever has been pushed by then. Wait for the checks, then merge "
                     "with --match-head-commit.")
     if merge_flag(args, "--admin") is not None:
-        raise Block("--admin skips the rules set on GitHub. Ask the user to run this merge.")
+        raise Block("--admin skips the rules set on GitHub. Give the user the full command to run, "
+                    "with --match-head-commit.")
 
 
 def require_pinned(args, head):
@@ -733,7 +740,7 @@ def require_pinned(args, head):
     pinned = merge_flag(args, "--match-head-commit")
     if pinned is None:
         raise Block("add --match-head-commit with the full SHA you reviewed and checked. "
-                    "The pull request's head is %s." % head)
+                    "The pull request's head is %s. If that is not the commit you reviewed, review it first." % head)
     if pinned != head:
         raise Block("--match-head-commit is %s but the pull request's head is %s. Write the full SHA out, and "
                     "review and check any commit you have not seen." % (pinned or "empty", head))

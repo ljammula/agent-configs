@@ -32,7 +32,7 @@ prompt="Review label: $label
 Diff file: $diff_file
 Contract files:
 $contracts_text
-Read AGENTS.md files that apply, if present. Read touched files as they stand and every function the change calls. Find real defects only, ranked by correctness (wrong rule, missing case, race, non-idempotent status change, wrong HTTP code), contract gaps, repository rules, and tests that would pass with the feature deleted. For each finding give file:line, a one-sentence defect, and a concrete failure scenario. Say NONE if nothing survives. Do not edit files. At most 600 words."
+If a contract file is the ticket, first list what it asks for; after the findings, map each item to the test or run that proves it, or say unproven. Read AGENTS.md files that apply, if present. Read touched files as they stand and every function the change calls. Find real defects only, ranked by correctness (wrong rule, missing case, race, non-idempotent status change, wrong HTTP code), contract gaps, repository rules, and tests that would pass with the feature deleted. For each finding give file:line, a one-sentence defect, and a concrete failure scenario. Say NONE if nothing survives. Do not edit files. At most 600 words."
 claude_args=(-p "$prompt" --model sonnet --allowedTools "Read,Grep,Glob"
   --add-dir "$(dirname "$diff_file")")
 for file in "${contracts[@]}"; do claude_args+=(--add-dir "$(dirname "$file")"); done
