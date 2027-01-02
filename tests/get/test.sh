@@ -2,7 +2,8 @@
 # Offline tests for get.sh: GitHub is redirected to bare repos, and the hook check is a stand-in.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-T="$(mktemp -d)"
+T="$(mktemp -d)" || exit 1
+T="$(cd "$T" && pwd -P)" || exit 1  # macOS temp folders are behind a symlink, which gitdir: includes do not match
 unset GIT_SSH GIT_SSH_COMMAND
 server=""
 trap 'kill $server 2>/dev/null; rm -rf "$T"' EXIT
