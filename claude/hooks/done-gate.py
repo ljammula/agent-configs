@@ -483,8 +483,7 @@ class Walk:
             i += 2 if args[i] in ("-R", "--repo") else 1
         if i >= len(args):
             return
-        repo = flag_value(args[pr:i], ("-R", "--repo")) or repo
-        verb, rest = args[i], args[i + 1:]
+        verb, rest = args[i], args[i + 1:] + args[pr + 1:i]  # the verb's own flags come first, so they win
         if "--help" in rest or "-h" in rest:
             return
         if verb in ("checkout", "co"):

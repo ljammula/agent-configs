@@ -256,6 +256,9 @@ for flag in --auto --auto=true --admin; do
   says "with the reason" "${flag%%=*} "
 done
 expect "the repo named between pr and merge" 2 merge "gh pr -R ljammula/merge merge 7 --auto"
+expect "a switch there" 2 merge "gh pr --auto=true merge 7 --match-head-commit $(git -C "$T/wt" rev-parse HEAD)"
+says "because of the switch" "--auto merges later"
+expect "gh pr --help create" 0 bad "gh pr --help create"
 expect "and another repo named there" 2 merge "gh pr --repo ljammula/foo merge 7"
 merge "a subject that is --auto" 0 merge "--subject --auto"
 expect "push then merge in one command" 2 merge "git push origin wt && gh pr merge 7 --match-head-commit $(git -C "$T/wt" rev-parse HEAD)"
